@@ -1751,6 +1751,56 @@ async function uploadOutgoingMessageFile(messageId, file) {
 }
 
 
+async function uploadHistoricalMessageFile(messageId, file) {
+
+  if (!messageId) {
+    throw new Error("Missing historical MessageID.");
+  }
+
+  if (!file) {
+    throw new Error("No file selected.");
+  }
+
+  const base64 = await readMaterialFileAsBase64(file);
+
+  const requestBody = {
+    action: "UPLOAD_HISTORICAL_MESSAGE_FILE",
+    data: {
+      MessageID: messageId,
+      FileName: file.name,
+      MimeType: file.type || "application/octet-stream",
+      Base64: base64
+    }
+  };
+
+  const response = await fetch(RECEIVING_CONFIG.API_URL, {
+    method: "POST",
+    redirect: "follow",
+    headers: {
+      "Content-Type": "text/plain;charset=utf-8"
+    },
+    body: JSON.stringify(requestBody)
+  });
+
+  if (!response.ok) {
+    throw new Error("HTTP error " + response.status);
+  }
+
+  const payload = await response.json();
+
+  if (!payload || payload.ok !== true) {
+    throw new Error(
+      payload && payload.error
+        ? payload.error
+        : "Historical file upload failed."
+    );
+  }
+
+  return payload.data || {};
+}
+
+
+
 async function saveOutgoingMessage(event) {
   event.preventDefault();
 
