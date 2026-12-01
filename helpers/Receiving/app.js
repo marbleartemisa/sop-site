@@ -1799,7 +1799,90 @@ async function uploadHistoricalMessageFile(messageId, file) {
   return payload.data || {};
 }
 
+async function saveHistoricalMessageCorrection(messageId, correctedText) {
+  if (!messageId) {
+    throw new Error("Missing historical MessageID.");
+  }
 
+  const requestBody = {
+    action: "SAVE_HISTORICAL_MESSAGE_CORRECTION",
+    data: {
+      MessageID: messageId,
+      CorrectedText: correctedText,
+      CorrectionNote: "Updated through Receiving historical message editor"
+    }
+  };
+
+  const response = await fetch(RECEIVING_CONFIG.API_URL, {
+    method: "POST",
+    redirect: "follow",
+    headers: {
+      "Content-Type": "text/plain;charset=utf-8"
+    },
+    body: JSON.stringify(requestBody)
+  });
+
+  if (!response.ok) {
+    throw new Error("HTTP error " + response.status);
+  }
+
+  const payload = await response.json();
+
+  if (!payload || payload.ok !== true) {
+    throw new Error(
+      payload && payload.error
+        ? payload.error
+        : "Could not save historical message correction."
+    );
+  }
+
+  if (payload.data && payload.data.ok === false) {
+    throw new Error(
+      payload.data.error || "Historical correction was not saved."
+    );
+  }
+
+  return payload.data || {};
+}
+
+
+async function rebuildReceivingSearchIndex() {
+  const requestBody = {
+    action: "REBUILD_RECEIVING_SEARCH_INDEX",
+    data: {}
+  };
+
+  const response = await fetch(RECEIVING_CONFIG.API_URL, {
+    method: "POST",
+    redirect: "follow",
+    headers: {
+      "Content-Type": "text/plain;charset=utf-8"
+    },
+    body: JSON.stringify(requestBody)
+  });
+
+  if (!response.ok) {
+    throw new Error("HTTP error " + response.status);
+  }
+
+  const payload = await response.json();
+
+  if (!payload || payload.ok !== true) {
+    throw new Error(
+      payload && payload.error
+        ? payload.error
+        : "Could not rebuild Receiving search index."
+    );
+  }
+
+  if (payload.data && payload.data.ok === false) {
+    throw new Error(
+      payload.data.error || "Search index rebuild failed."
+    );
+  }
+
+  return payload.data || {};
+}
 
 async function saveOutgoingMessage(event) {
   event.preventDefault();
@@ -2561,8 +2644,14 @@ function showMessageDetail(message) {
 
   const fileHTML = files.length
     ? files.map(function(file) {
-        const thumbnail = file.ThumbnailURL
-          ? `
+        const isPDF =
+          String(file.MimeType || "").toLowerCase() === "application/pdf" ||
+          /\.pdf$/i.test(file.Name || "");
+
+        let previewHTML = "";
+
+        if (file.ThumbnailURL) {
+          previewHTML = `
             <a href="${escapeHTML(file.URL || file.ThumbnailURL)}"
                target="_blank"
                rel="noopener noreferrer"
@@ -2576,16 +2665,27 @@ function showMessageDetail(message) {
               >
               <span>Open original image ↗</span>
             </a>
-          `
-          : `
+          `;
+        } else if (file.URL) {
+          previewHTML = `
+            <a href="${escapeHTML(file.URL)}"
+               target="_blank"
+               rel="noopener noreferrer"
+               class="receiving-document-link">
+              ${isPDF ? "📄 PDF DOCUMENT" : "📎 OPEN FILE"}
+            </a>
+          `;
+        } else {
+          previewHTML = `
             <div class="receiving-no-thumbnail">
               Preview unavailable
             </div>
           `;
+        }
 
         return `
           <div class="receiving-file-card">
-            ${thumbnail}
+            ${previewHTML}
 
             <div class="receiving-file-info">
               <strong>${escapeHTML(file.Name || "Unnamed file")}</strong>
@@ -2615,9 +2715,17 @@ function showMessageDetail(message) {
           </h2>
         </div>
 
-        <button type="button"
-                class="receiving-detail-close"
-                aria-label="Close details">×</button>
+        <div class="receiving-detail-actions">
+          <button type="button"
+                  class="receiving-edit-button"
+                  id="receivingEditButton">
+            ✎ Edit record
+          </button>
+
+          <button type="button"
+                  class="receiving-detail-close"
+                  aria-label="Close details">×</button>
+        </div>
       </div>
 
       <div class="receiving-detail-body">
@@ -2643,15 +2751,68 @@ function showMessageDetail(message) {
 
         <section class="receiving-detail-section">
           <h3>Full message</h3>
-          <div class="receiving-full-message">${escapeHTML(message.Message || "")}</div>
+
+          <div id="receivingMessageReadMode"
+               class="receiving-full-message">${escapeHTML(message.Message || "")}</div>
+
+          <div id="receivingMessageEditMode" hidden>
+            <textarea
+              id="receivingMessageEditor"
+              class="receiving-message-editor"
+              rows="7"
+            >${escapeHTML(message.Message || "")}</textarea>
+
+            <p class="receiving-detail-help">
+              Changes are saved separately. The original WhatsApp message
+              in MESSAGES_CLEAN is preserved.
+            </p>
+
+            <div class="receiving-upload-area">
+              <label for="receivingHistoricalFiles">
+                Add photographs or documents
+              </label>
+
+              <input
+                type="file"
+                id="receivingHistoricalFiles"
+                multiple
+                accept="image/*,application/pdf"
+              >
+
+              <span id="receivingSelectedFiles" class="receiving-detail-help">
+                No new files selected.
+              </span>
+            </div>
+
+            <div class="receiving-edit-actions">
+              <button type="button"
+                      id="receivingCancelEdit"
+                      class="receiving-cancel-button">
+                Cancel
+              </button>
+
+              <button type="button"
+                      id="receivingSaveEdit"
+                      class="receiving-save-button">
+                Save changes
+              </button>
+            </div>
+
+            <div id="receivingEditStatus"
+                 class="receiving-edit-status"
+                 role="status"
+                 aria-live="polite"></div>
+          </div>
         </section>
 
         <section class="receiving-detail-section">
           <h3>Associated files (${files.length})</h3>
+
           <p class="receiving-detail-help">
             Each file is displayed separately. REVIEW associations have not
             been approved or modified.
           </p>
+
           <div class="receiving-file-grid">
             ${fileHTML}
           </div>
@@ -2663,11 +2824,144 @@ function showMessageDetail(message) {
 
   document.body.appendChild(overlay);
 
-  overlay.querySelector(".receiving-detail-close")
-    .addEventListener("click", closeMessageDetail);
+  const closeButton = overlay.querySelector(".receiving-detail-close");
+  const editButton = overlay.querySelector("#receivingEditButton");
+  const readMode = overlay.querySelector("#receivingMessageReadMode");
+  const editMode = overlay.querySelector("#receivingMessageEditMode");
+  const editor = overlay.querySelector("#receivingMessageEditor");
+  const fileInput = overlay.querySelector("#receivingHistoricalFiles");
+  const selectedFilesLabel = overlay.querySelector("#receivingSelectedFiles");
+  const cancelButton = overlay.querySelector("#receivingCancelEdit");
+  const saveButton = overlay.querySelector("#receivingSaveEdit");
+  const statusBox = overlay.querySelector("#receivingEditStatus");
+
+  closeButton.addEventListener("click", closeMessageDetail);
 
   overlay.addEventListener("click", function(event) {
     if (event.target === overlay) closeMessageDetail();
+  });
+
+  editButton.addEventListener("click", function() {
+    readMode.hidden = true;
+    editMode.hidden = false;
+    editButton.hidden = true;
+    editor.focus();
+  });
+
+  cancelButton.addEventListener("click", function() {
+    showMessageDetail(message);
+  });
+
+  fileInput.addEventListener("change", function() {
+    const selected = Array.from(fileInput.files || []);
+
+    selectedFilesLabel.textContent = selected.length
+      ? selected.length + " file(s) selected: " +
+        selected.map(function(file) {
+          return file.name;
+        }).join(", ")
+      : "No new files selected.";
+  });
+
+  saveButton.addEventListener("click", async function() {
+    if (saveButton.disabled) return;
+
+    const messageId = String(message.MessageID || "").trim();
+    const newText = editor.value;
+    const oldText = String(message.Message || "");
+    const selectedFiles = Array.from(fileInput.files || []);
+
+    const textChanged = newText !== oldText;
+
+    if (!textChanged && selectedFiles.length === 0) {
+      statusBox.textContent = "There are no changes to save.";
+      return;
+    }
+
+    saveButton.disabled = true;
+    cancelButton.disabled = true;
+    closeButton.disabled = true;
+
+    statusBox.textContent = "Saving changes...";
+
+    let textSaved = false;
+    let uploadedCount = 0;
+    const uploadErrors = [];
+
+    try {
+      // 1. Save corrected message text, if changed.
+      if (textChanged) {
+        await saveHistoricalMessageCorrection(messageId, newText);
+        textSaved = true;
+      }
+
+      // 2. Upload selected files one by one.
+      for (const file of selectedFiles) {
+        try {
+          await uploadHistoricalMessageFile(messageId, file);
+          uploadedCount++;
+        } catch (error) {
+          uploadErrors.push(
+            file.name + ": " + (error.message || String(error))
+          );
+        }
+      }
+
+      // 3. Rebuild the search index only once.
+      // This is necessary if any change was successfully committed.
+      if (textSaved || uploadedCount > 0) {
+        statusBox.textContent = "Updating search index...";
+
+        await rebuildReceivingSearchIndex();
+      }
+
+      // 4. Report partial failures honestly.
+      if (uploadErrors.length) {
+        const summary =
+          "Some changes were saved, but one or more files failed:\n\n" +
+          uploadErrors.join("\n") +
+          "\n\nText saved: " + (textSaved ? "Yes" : "No") +
+          "\nFiles uploaded: " + uploadedCount;
+
+        alert(summary);
+
+        statusBox.textContent =
+          "Partial save. Successfully saved changes were indexed.";
+
+        saveButton.disabled = false;
+        cancelButton.disabled = false;
+        closeButton.disabled = false;
+        return;
+      }
+
+      statusBox.textContent = "Changes saved successfully.";
+
+      alert(
+        "Changes saved successfully.\n\n" +
+        "Text updated: " + (textSaved ? "Yes" : "No") +
+        "\nFiles uploaded: " + uploadedCount
+      );
+
+      closeMessageDetail();
+
+      // Refresh the existing search results.
+      await searchHistoricalRecords(true);
+
+    } catch (error) {
+      console.error("Historical message save error:", error);
+
+      alert(
+        "The operation could not be completed:\n\n" +
+        (error.message || String(error)) +
+        "\n\nPlease verify the saved message and uploaded files before trying again."
+      );
+
+      statusBox.textContent = "Save operation incomplete.";
+
+      saveButton.disabled = false;
+      cancelButton.disabled = false;
+      closeButton.disabled = false;
+    }
   });
 
   document.addEventListener("keydown", handleDetailEscape);
@@ -2693,11 +2987,15 @@ function closeMessageDetail() {
   document.removeEventListener("keydown", handleDetailEscape);
 }
 
-
 function handleDetailEscape(event) {
-  if (event.key === "Escape") closeMessageDetail();
-}
+  if (event.key !== "Escape") return;
 
+  const saveButton = document.getElementById("receivingSaveEdit");
+
+  if (saveButton && saveButton.disabled) return;
+
+  closeMessageDetail();
+}
 
 /* --------------------------------------------------
    PAGINATION
@@ -2826,7 +3124,7 @@ function showApiError(errorText) {
   if (container) {
     container.innerHTML = `
       <div class="empty-state">
-        <div class="empty-icon">!</div>
+         <div class="empty-icon">!</div>
         <h3>Unable to load records</h3>
         <p>${escapeHTML(errorText)}</p>
       </div>
@@ -3150,6 +3448,154 @@ function addReceivingStyles() {
       to { transform: rotate(360deg); }
     }
 
+
+/* ==========================================
+   HISTORICAL MESSAGE - EDIT MODE
+========================================== */
+
+  .receiving-detail-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  
+  .receiving-edit-button,
+  .receiving-save-button,
+  .receiving-cancel-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 38px;
+    padding: 9px 15px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background .2s, border-color .2s;
+  }
+  
+  .receiving-edit-button {
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    color: #1e3a5f;
+  }
+  
+  .receiving-edit-button:hover {
+    background: #eaf1f8;
+    border-color: #8baed5;
+  }
+  
+  .receiving-message-editor {
+    display: block;
+    width: 100%;
+    min-height: 170px;
+    padding: 15px;
+    border: 1px solid #94a3b8;
+    border-radius: 10px;
+    background: #fff;
+    color: #334155;
+    font-family: inherit;
+    font-size: 14px;
+    line-height: 1.65;
+    resize: vertical;
+    box-sizing: border-box;
+  }
+  
+  .receiving-message-editor:focus {
+    outline: none;
+    border-color: #2563a6;
+    box-shadow: 0 0 0 3px rgba(37, 99, 166, .12);
+  }
+  
+  .receiving-upload-area {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 20px;
+    padding: 17px;
+    border: 1px dashed #94a3b8;
+    border-radius: 10px;
+    background: #f8fafc;
+  }
+  
+  .receiving-upload-area label {
+    color: #1e3a5f;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  
+  .receiving-upload-area input[type="file"] {
+    width: 100%;
+    color: #475569;
+    font-size: 12px;
+  }
+  
+  .receiving-edit-actions {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 20px;
+  }
+  
+  .receiving-cancel-button {
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    color: #475569;
+  }
+  
+  .receiving-cancel-button:hover {
+    background: #f1f5f9;
+  }
+  
+  .receiving-save-button {
+    border: 1px solid #1d4f80;
+    background: #1d4f80;
+    color: #fff;
+  }
+  
+  .receiving-save-button:hover {
+    background: #163d64;
+  }
+  
+  .receiving-save-button:disabled,
+  .receiving-cancel-button:disabled {
+    opacity: .55;
+    cursor: not-allowed;
+  }
+  
+  .receiving-edit-status {
+    min-height: 18px;
+    margin-top: 12px;
+    color: #475569;
+    font-size: 12px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+  }
+  
+  .receiving-document-link {
+    display: grid;
+    place-items: center;
+    min-height: 130px;
+    background: #f1f5f9;
+    color: #1d4f80;
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+  }
+  
+  .receiving-document-link:hover {
+    background: #e2eaf3;
+  }
+  
+  /* Respect the hidden attribute even if other CSS changes */
+  #receivingMessageReadMode[hidden],
+  #receivingMessageEditMode[hidden],
+  #receivingEditButton[hidden] {
+    display: none !important;
+  }
+
+
     @media (max-width: 600px) {
       .receiving-result-card {
         flex-direction: column;
@@ -3172,6 +3618,27 @@ function addReceivingStyles() {
       .receiving-detail-body {
         padding-left: 17px;
         padding-right: 17px;
+      }
+      
+      .receiving-detail-actions {
+      gap: 6px;
+      }
+
+      .receiving-edit-button {
+        padding: 8px 10px;
+        font-size: 11px;
+      }
+      
+      .receiving-detail-header {
+        gap: 10px;
+      }
+      
+      .receiving-edit-actions {
+        flex-direction: column-reverse;
+      }
+      
+      .receiving-edit-actions button {
+        width: 100%;
       }
     }
   `;
