@@ -2633,6 +2633,7 @@ function getMessageStatus(files) {
    MESSAGE DETAIL
 -------------------------------------------------- */
 
+
 function showMessageDetail(message) {
   const files = Array.isArray(message.Files) ? message.Files : [];
 
@@ -2641,6 +2642,10 @@ function showMessageDetail(message) {
   const overlay = document.createElement("div");
   overlay.id = "receivingDetailOverlay";
   overlay.className = "receiving-detail-overlay";
+
+  // ==========================================
+  // FILES HTML
+  // ==========================================
 
   const fileHTML = files.length
     ? files.map(function(file) {
@@ -2656,6 +2661,7 @@ function showMessageDetail(message) {
                target="_blank"
                rel="noopener noreferrer"
                class="receiving-detail-image-link">
+
               <img
                 src="${escapeHTML(file.ThumbnailURL)}"
                 alt="${escapeHTML(file.Name || "Receiving image")}"
@@ -2663,9 +2669,11 @@ function showMessageDetail(message) {
                 loading="lazy"
                 referrerpolicy="no-referrer"
               >
+
               <span>Open original image ↗</span>
             </a>
           `;
+
         } else if (file.URL) {
           previewHTML = `
             <a href="${escapeHTML(file.URL)}"
@@ -2675,6 +2683,7 @@ function showMessageDetail(message) {
               ${isPDF ? "📄 PDF DOCUMENT" : "📎 OPEN FILE"}
             </a>
           `;
+
         } else {
           previewHTML = `
             <div class="receiving-no-thumbnail">
@@ -2689,9 +2698,11 @@ function showMessageDetail(message) {
 
             <div class="receiving-file-info">
               <strong>${escapeHTML(file.Name || "Unnamed file")}</strong>
+
               <span>Category: ${escapeHTML(file.FileCategory || "—")}</span>
               <span>Relation: ${escapeHTML(file.RelationType || "—")}</span>
               <span>Match method: ${escapeHTML(file.MatchMethod || "—")}</span>
+
               <span class="receiving-status ${getStatusClass(file.MatchStatus)}">
                 ${escapeHTML(file.MatchStatus || "UNCLASSIFIED")}
               </span>
@@ -2699,7 +2710,15 @@ function showMessageDetail(message) {
           </div>
         `;
       }).join("")
-    : `<p class="receiving-no-files">No files are associated with this message.</p>`;
+    : `
+      <p class="receiving-no-files">
+        No files are associated with this message.
+      </p>
+    `;
+
+  // ==========================================
+  // DETAIL PANEL
+  // ==========================================
 
   overlay.innerHTML = `
     <div class="receiving-detail-panel"
@@ -2708,14 +2727,19 @@ function showMessageDetail(message) {
          aria-labelledby="receivingDetailTitle">
 
       <div class="receiving-detail-header">
+
         <div>
-          <span class="receiving-detail-eyebrow">HISTORICAL MESSAGE</span>
+          <span class="receiving-detail-eyebrow">
+            HISTORICAL MESSAGE
+          </span>
+
           <h2 id="receivingDetailTitle">
             ${escapeHTML(message.MessageID || "Message detail")}
           </h2>
         </div>
 
         <div class="receiving-detail-actions">
+
           <button type="button"
                   class="receiving-edit-button"
                   id="receivingEditButton">
@@ -2724,38 +2748,48 @@ function showMessageDetail(message) {
 
           <button type="button"
                   class="receiving-detail-close"
-                  aria-label="Close details">×</button>
+                  aria-label="Close details">
+            ×
+          </button>
+
         </div>
       </div>
 
       <div class="receiving-detail-body">
 
         <div class="receiving-detail-metadata">
+
           <div>
             <span>Date</span>
             <strong>${escapeHTML(message.Date || "—")}</strong>
           </div>
+
           <div>
             <span>Time</span>
             <strong>${escapeHTML(message.Time || "—")}</strong>
           </div>
+
           <div>
             <span>Sender</span>
             <strong>${escapeHTML(message.Sender || "—")}</strong>
           </div>
+
           <div>
             <span>Media type</span>
             <strong>${escapeHTML(message.MediaType || "—")}</strong>
           </div>
+
         </div>
 
         <section class="receiving-detail-section">
+
           <h3>Full message</h3>
 
           <div id="receivingMessageReadMode"
                class="receiving-full-message">${escapeHTML(message.Message || "")}</div>
 
           <div id="receivingMessageEditMode" hidden>
+
             <textarea
               id="receivingMessageEditor"
               class="receiving-message-editor"
@@ -2768,6 +2802,7 @@ function showMessageDetail(message) {
             </p>
 
             <div class="receiving-upload-area">
+
               <label for="receivingHistoricalFiles">
                 Add photographs or documents
               </label>
@@ -2779,12 +2814,15 @@ function showMessageDetail(message) {
                 accept="image/*,application/pdf"
               >
 
-              <span id="receivingSelectedFiles" class="receiving-detail-help">
+              <span id="receivingSelectedFiles"
+                    class="receiving-detail-help">
                 No new files selected.
               </span>
+
             </div>
 
             <div class="receiving-edit-actions">
+
               <button type="button"
                       id="receivingCancelEdit"
                       class="receiving-cancel-button">
@@ -2796,16 +2834,19 @@ function showMessageDetail(message) {
                       class="receiving-save-button">
                 Save changes
               </button>
+
             </div>
 
             <div id="receivingEditStatus"
                  class="receiving-edit-status"
                  role="status"
                  aria-live="polite"></div>
+
           </div>
         </section>
 
         <section class="receiving-detail-section">
+
           <h3>Associated files (${files.length})</h3>
 
           <p class="receiving-detail-help">
@@ -2816,6 +2857,7 @@ function showMessageDetail(message) {
           <div class="receiving-file-grid">
             ${fileHTML}
           </div>
+
         </section>
 
       </div>
@@ -2823,6 +2865,10 @@ function showMessageDetail(message) {
   `;
 
   document.body.appendChild(overlay);
+
+  // ==========================================
+  // ELEMENT REFERENCES
+  // ==========================================
 
   const closeButton = overlay.querySelector(".receiving-detail-close");
   const editButton = overlay.querySelector("#receivingEditButton");
@@ -2835,22 +2881,46 @@ function showMessageDetail(message) {
   const saveButton = overlay.querySelector("#receivingSaveEdit");
   const statusBox = overlay.querySelector("#receivingEditStatus");
 
-  closeButton.addEventListener("click", closeMessageDetail);
+  let isSaving = false;
 
-  overlay.addEventListener("click", function(event) {
-    if (event.target === overlay) closeMessageDetail();
+  // ==========================================
+  // CLOSE PROTECTION
+  // ==========================================
+
+  closeButton.addEventListener("click", function() {
+    if (isSaving) return;
+    closeMessageDetail();
   });
 
+  overlay.addEventListener("click", function(event) {
+    if (event.target === overlay && !isSaving) {
+      closeMessageDetail();
+    }
+  });
+
+  // ==========================================
+  // EDIT MODE
+  // ==========================================
+
   editButton.addEventListener("click", function() {
+    if (isSaving) return;
+
     readMode.hidden = true;
     editMode.hidden = false;
     editButton.hidden = true;
+
     editor.focus();
   });
 
   cancelButton.addEventListener("click", function() {
+    if (isSaving) return;
+
     showMessageDetail(message);
   });
+
+  // ==========================================
+  // FILE SELECTION
+  // ==========================================
 
   fileInput.addEventListener("change", function() {
     const selected = Array.from(fileInput.files || []);
@@ -2863,109 +2933,220 @@ function showMessageDetail(message) {
       : "No new files selected.";
   });
 
-  saveButton.addEventListener("click", async function() {
-    if (saveButton.disabled) return;
+  // ==========================================
+  // SAVE PROGRESS
+  // ==========================================
 
-    const messageId = String(message.MessageID || "").trim();
-    const newText = editor.value;
-    const oldText = String(message.Message || "");
-    const selectedFiles = Array.from(fileInput.files || []);
+  function showSaveProgress(message) {
+    statusBox.innerHTML = `
+      <div class="receiving-edit-progress">
 
-    const textChanged = newText !== oldText;
+        <div class="receiving-loader"></div>
 
-    if (!textChanged && selectedFiles.length === 0) {
-      statusBox.textContent = "There are no changes to save.";
-      return;
-    }
+        <div class="receiving-edit-progress-text">
+          ${escapeHTML(message)}
+        </div>
+
+      </div>
+    `;
+  }
+
+  function showSaveResult(message, success) {
+    statusBox.textContent = message;
+    statusBox.style.color = success ? "#166534" : "#92400e";
+  }
+
+  function lockEditor() {
+    isSaving = true;
+
+    overlay.classList.add("is-saving");
 
     saveButton.disabled = true;
     cancelButton.disabled = true;
     closeButton.disabled = true;
+    editor.disabled = true;
+    fileInput.disabled = true;
+    editButton.disabled = true;
+  }
 
-    statusBox.textContent = "Saving changes...";
+  function unlockEditor() {
+    isSaving = false;
+
+    overlay.classList.remove("is-saving");
+
+    saveButton.disabled = false;
+    cancelButton.disabled = false;
+    closeButton.disabled = false;
+    editor.disabled = false;
+    fileInput.disabled = false;
+    editButton.disabled = false;
+  }
+
+  // ==========================================
+  // SAVE CHANGES
+  // ==========================================
+
+  saveButton.addEventListener("click", async function() {
+
+    if (isSaving || saveButton.disabled) return;
+
+    const messageId = String(message.MessageID || "").trim();
+    const newText = editor.value;
+    const oldText = String(message.Message || "");
+
+    const selectedFiles = Array.from(fileInput.files || []);
+
+    const textChanged = newText !== oldText;
+
+    if (!messageId) {
+      showSaveResult("Error: missing MessageID.", false);
+      return;
+    }
+
+    if (!textChanged && selectedFiles.length === 0) {
+      showSaveResult("There are no changes to save.", false);
+      return;
+    }
+
+    lockEditor();
 
     let textSaved = false;
     let uploadedCount = 0;
+
     const uploadErrors = [];
 
     try {
-      // 1. Save corrected message text, if changed.
+
+      // --------------------------------------
+      // STEP 1: SAVE CORRECTED MESSAGE
+      // --------------------------------------
+
       if (textChanged) {
-        await saveHistoricalMessageCorrection(messageId, newText);
+
+        showSaveProgress("Saving corrected message...");
+
+        await saveHistoricalMessageCorrection(
+          messageId,
+          newText
+        );
+
         textSaved = true;
       }
 
-      // 2. Upload selected files one by one.
-      for (const file of selectedFiles) {
+      // --------------------------------------
+      // STEP 2: UPLOAD NEW FILES
+      // --------------------------------------
+
+      for (let i = 0; i < selectedFiles.length; i++) {
+
+        const file = selectedFiles[i];
+
+        showSaveProgress(
+          "Uploading file " +
+          (i + 1) +
+          " of " +
+          selectedFiles.length +
+          ": " +
+          file.name
+        );
+
         try {
-          await uploadHistoricalMessageFile(messageId, file);
-          uploadedCount++;
-        } catch (error) {
-          uploadErrors.push(
-            file.name + ": " + (error.message || String(error))
+
+          await uploadHistoricalMessageFile(
+            messageId,
+            file
           );
+
+          uploadedCount++;
+
+        } catch (error) {
+
+          uploadErrors.push(
+            file.name +
+            ": " +
+            (error.message || String(error))
+          );
+
         }
       }
 
-      // 3. Rebuild the search index only once.
-      // This is necessary if any change was successfully committed.
+      // --------------------------------------
+      // STEP 3: REBUILD SEARCH INDEX ONCE
+      // --------------------------------------
+
       if (textSaved || uploadedCount > 0) {
-        statusBox.textContent = "Updating search index...";
+
+        showSaveProgress(
+          "Updating the Receiving search index. Please wait..."
+        );
 
         await rebuildReceivingSearchIndex();
       }
 
-      // 4. Report partial failures honestly.
-      if (uploadErrors.length) {
-        const summary =
-          "Some changes were saved, but one or more files failed:\n\n" +
+      // --------------------------------------
+      // STEP 4: PARTIAL UPLOAD FAILURES
+      // --------------------------------------
+
+      if (uploadErrors.length > 0) {
+
+        unlockEditor();
+
+        showSaveResult(
+          "PARTIAL SAVE\n\n" +
+          "Text saved: " + (textSaved ? "Yes" : "No") +
+          "\nFiles uploaded: " + uploadedCount +
+          "\n\nFiles with errors:\n" +
           uploadErrors.join("\n") +
-          "\n\nText saved: " + (textSaved ? "Yes" : "No") +
-          "\nFiles uploaded: " + uploadedCount;
+          "\n\nPlease review the failed files before trying again.",
+          false
+        );
 
-        alert(summary);
-
-        statusBox.textContent =
-          "Partial save. Successfully saved changes were indexed.";
-
-        saveButton.disabled = false;
-        cancelButton.disabled = false;
-        closeButton.disabled = false;
         return;
       }
 
-      statusBox.textContent = "Changes saved successfully.";
+      // --------------------------------------
+      // STEP 5: REFRESH SEARCH RESULTS
+      // --------------------------------------
 
-      alert(
-        "Changes saved successfully.\n\n" +
-        "Text updated: " + (textSaved ? "Yes" : "No") +
-        "\nFiles uploaded: " + uploadedCount
+      showSaveProgress(
+        "Changes saved. Refreshing Receiving history..."
       );
+
+      await searchHistoricalRecords(true);
+
+      // --------------------------------------
+      // STEP 6: SUCCESS
+      // --------------------------------------
 
       closeMessageDetail();
 
-      // Refresh the existing search results.
-      await searchHistoricalRecords(true);
-
     } catch (error) {
-      console.error("Historical message save error:", error);
 
-      alert(
-        "The operation could not be completed:\n\n" +
-        (error.message || String(error)) +
-        "\n\nPlease verify the saved message and uploaded files before trying again."
+      console.error(
+        "Historical message save error:",
+        error
       );
 
-      statusBox.textContent = "Save operation incomplete.";
+      unlockEditor();
 
-      saveButton.disabled = false;
-      cancelButton.disabled = false;
-      closeButton.disabled = false;
+      showSaveResult(
+        "SAVE INCOMPLETE\n\n" +
+        (error.message || String(error)) +
+        "\n\nPlease verify the saved text and files before retrying.",
+        false
+      );
+
     }
+
   });
+
+  // ==========================================
+  // ESCAPE KEY
+  // ==========================================
 
   document.addEventListener("keydown", handleDetailEscape);
 }
+
 
 
 function getStatusClass(status) {
@@ -3447,155 +3628,178 @@ function addReceivingStyles() {
     @keyframes receiving-spin {
       to { transform: rotate(360deg); }
     }
-
-
-/* ==========================================
-   HISTORICAL MESSAGE - EDIT MODE
-========================================== */
-
-  .receiving-detail-actions {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-  
-  .receiving-edit-button,
-  .receiving-save-button,
-  .receiving-cancel-button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 38px;
-    padding: 9px 15px;
-    border-radius: 8px;
-    font-size: 12px;
-    font-weight: 700;
-    cursor: pointer;
-    transition: background .2s, border-color .2s;
-  }
-  
-  .receiving-edit-button {
-    border: 1px solid #cbd5e1;
-    background: #f8fafc;
-    color: #1e3a5f;
-  }
-  
-  .receiving-edit-button:hover {
-    background: #eaf1f8;
-    border-color: #8baed5;
-  }
-  
-  .receiving-message-editor {
-    display: block;
-    width: 100%;
-    min-height: 170px;
-    padding: 15px;
-    border: 1px solid #94a3b8;
-    border-radius: 10px;
-    background: #fff;
-    color: #334155;
-    font-family: inherit;
-    font-size: 14px;
-    line-height: 1.65;
-    resize: vertical;
-    box-sizing: border-box;
-  }
-  
-  .receiving-message-editor:focus {
-    outline: none;
-    border-color: #2563a6;
-    box-shadow: 0 0 0 3px rgba(37, 99, 166, .12);
-  }
-  
-  .receiving-upload-area {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    margin-top: 20px;
-    padding: 17px;
-    border: 1px dashed #94a3b8;
-    border-radius: 10px;
-    background: #f8fafc;
-  }
-  
-  .receiving-upload-area label {
-    color: #1e3a5f;
-    font-size: 13px;
-    font-weight: 700;
-  }
-  
-  .receiving-upload-area input[type="file"] {
-    width: 100%;
-    color: #475569;
-    font-size: 12px;
-  }
-  
-  .receiving-edit-actions {
-    display: flex;
-    justify-content: flex-end;
-    flex-wrap: wrap;
-    gap: 10px;
-    margin-top: 20px;
-  }
-  
-  .receiving-cancel-button {
-    border: 1px solid #cbd5e1;
-    background: #fff;
-    color: #475569;
-  }
-  
-  .receiving-cancel-button:hover {
-    background: #f1f5f9;
-  }
-  
-  .receiving-save-button {
-    border: 1px solid #1d4f80;
-    background: #1d4f80;
-    color: #fff;
-  }
-  
-  .receiving-save-button:hover {
-    background: #163d64;
-  }
-  
-  .receiving-save-button:disabled,
-  .receiving-cancel-button:disabled {
-    opacity: .55;
-    cursor: not-allowed;
-  }
-  
-  .receiving-edit-status {
-    min-height: 18px;
-    margin-top: 12px;
-    color: #475569;
-    font-size: 12px;
-    line-height: 1.5;
-    white-space: pre-wrap;
-  }
-  
-  .receiving-document-link {
-    display: grid;
-    place-items: center;
-    min-height: 130px;
-    background: #f1f5f9;
-    color: #1d4f80;
-    font-size: 13px;
-    font-weight: 700;
-    text-decoration: none;
-  }
-  
-  .receiving-document-link:hover {
-    background: #e2eaf3;
-  }
-  
-  /* Respect the hidden attribute even if other CSS changes */
-  #receivingMessageReadMode[hidden],
-  #receivingMessageEditMode[hidden],
-  #receivingEditButton[hidden] {
-    display: none !important;
-  }
-
-
+    
+    
+    /* ==========================================
+       HISTORICAL MESSAGE - EDIT MODE
+    ========================================== */
+    
+      .receiving-detail-actions {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      
+      .receiving-edit-button,
+      .receiving-save-button,
+      .receiving-cancel-button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 38px;
+        padding: 9px 15px;
+        border-radius: 8px;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: background .2s, border-color .2s;
+      }
+      
+      .receiving-edit-button {
+        border: 1px solid #cbd5e1;
+        background: #f8fafc;
+        color: #1e3a5f;
+      }
+      
+      .receiving-edit-button:hover {
+        background: #eaf1f8;
+        border-color: #8baed5;
+      }
+      
+      .receiving-message-editor {
+        display: block;
+        width: 100%;
+        min-height: 170px;
+        padding: 15px;
+        border: 1px solid #94a3b8;
+        border-radius: 10px;
+        background: #fff;
+        color: #334155;
+        font-family: inherit;
+        font-size: 14px;
+        line-height: 1.65;
+        resize: vertical;
+        box-sizing: border-box;
+      }
+      
+      .receiving-message-editor:focus {
+        outline: none;
+        border-color: #2563a6;
+        box-shadow: 0 0 0 3px rgba(37, 99, 166, .12);
+      }
+      
+      .receiving-upload-area {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        margin-top: 20px;
+        padding: 17px;
+        border: 1px dashed #94a3b8;
+        border-radius: 10px;
+        background: #f8fafc;
+      }
+      
+      .receiving-upload-area label {
+        color: #1e3a5f;
+        font-size: 13px;
+        font-weight: 700;
+      }
+      
+      .receiving-upload-area input[type="file"] {
+        width: 100%;
+        color: #475569;
+        font-size: 12px;
+      }
+      
+      .receiving-edit-actions {
+        display: flex;
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 20px;
+      }
+      
+      .receiving-cancel-button {
+        border: 1px solid #cbd5e1;
+        background: #fff;
+        color: #475569;
+      }
+      
+      .receiving-cancel-button:hover {
+        background: #f1f5f9;
+      }
+      
+      .receiving-save-button {
+        border: 1px solid #1d4f80;
+        background: #1d4f80;
+        color: #fff;
+      }
+      
+      .receiving-save-button:hover {
+        background: #163d64;
+      }
+      
+      .receiving-save-button:disabled,
+      .receiving-cancel-button:disabled {
+        opacity: .55;
+        cursor: not-allowed;
+      }
+      
+      .receiving-edit-status {
+        min-height: 18px;
+        margin-top: 12px;
+        color: #475569;
+        font-size: 12px;
+        line-height: 1.5;
+        white-space: pre-wrap;
+      }
+      
+      .receiving-document-link {
+        display: grid;
+        place-items: center;
+        min-height: 130px;
+        background: #f1f5f9;
+        color: #1d4f80;
+        font-size: 13px;
+        font-weight: 700;
+        text-decoration: none;
+      }
+      
+      .receiving-document-link:hover {
+        background: #e2eaf3;
+      }
+      
+      /* Respect the hidden attribute even if other CSS changes */
+      #receivingMessageReadMode[hidden],
+      #receivingMessageEditMode[hidden],
+      #receivingEditButton[hidden] {
+        display: none !important;
+      }
+    
+    .receiving-edit-progress {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 14px;
+      padding: 12px;
+      border: 1px solid #dbeafe;
+      border-radius: 9px;
+      background: #eff6ff;
+      color: #1e3a5f;
+      font-size: 12px;
+    }
+    
+    .receiving-edit-progress .receiving-loader {
+      width: 20px;
+      height: 20px;
+      flex: 0 0 20px;
+      margin: 0;
+      border-width: 3px;
+    }
+    
+    .receiving-edit-progress-text {
+      line-height: 1.5;
+    }
     @media (max-width: 600px) {
       .receiving-result-card {
         flex-direction: column;
