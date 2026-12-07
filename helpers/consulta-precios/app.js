@@ -650,6 +650,196 @@ function getLastMigratedPO() {
 
 
 
+
+function detectReportMode(records) {
+  if (quickPOFilter) return "po";
+  if (elements.client.value) return "client";
+  if (elements.vendor.value) return "vendor";
+
+  const query = normalize(elements.search.value);
+  if (!query) return "history";
+
+  const normalizePO = (value) =>
+    String(value ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
+
+  // A typed exact PO number should open the PO document layout.
+  const exactPO = purchases.find(
+    (purchase) => normalizePO(purchase.num) === normalizePO(elements.search.value)
+  );
+  if (exactPO && normalizePO(elements.search.value)) return "po";
+
+  // Exact client/vendor names typed into the search box get their own reports.
+  const exactClient = purchases.some(
+    (purchase) => normalize(purchase.cliente) === query
+  );
+  if (exactClient) return "client";
+
+  const exactVendor = purchases.some(
+    (purchase) => normalize(purchase.vendor) === query
+  );
+  if (exactVendor) return "vendor";
+
+  return "history";
+}
+
+function reportUnique(records, field) {
+  return [...new Set(records.map((record) => String(record[field] || "").trim()).filter(Boolean))];
+}
+
+function renderSpecialReport(records, mode, visibleRecords) {
+  const summary = document.querySelector(".summary-grid");
+  const reportHeader = $("reportHeader");
+  const tableHeading = document.querySelector(".table-heading");
+  const tableHead = document.querySelector(".table-scroll thead");
+  const table = elements.body.closest("table");
+  let loadMoreButton = $("loadMorePurchases");
+
+  if (!loadMoreButton) {
+    loadMoreButton = document.createElement("button");
+    loadMoreButton.id = "loadMorePurchases";
+    loadMoreButton.type = "button";
+    loadMoreButton.textContent = "Load 100 More";
+    loadMoreButton.style.cssText =
+      "display:block;margin:16px auto;padding:12px 22px;" +
+      "border:0;border-radius:8px;background:#0072C6;" +
+      "color:white;font-weight:600;cursor:pointer;";
+    if (table) table.insertAdjacentElement("afterend", loadMoreButton);
+    loadMoreButton.addEventListener("click", () => {
+      visiblePurchaseLimit += 100;
+      renderResults();
+    });
+  }
+
+  summary.hidden = true;
+  reportHeader.hidden = false;
+
+  const clients = reportUnique(records, "cliente");
+  const vendors = reportUnique(records, "vendor");
+  const pos = reportUnique(records, "num");
+  const dates = records.map((record) => record.dateValue).filter(Boolean);
+  const newestDate = dates.length ? new Date(Math.max(...dates.map((date) => date.getTime()))) : null;
+  const totalAmount = records.reduce((sum, record) => sum + (Number.isFinite(record.amount) ? record.amount : 0), 0);
+
+  let title = "Purchase history";
+  let subtitle = `${records.length.toLocaleString("en-US")} purchase record(s)`;
+  let headerHTML = "";
+  let columns = [];
+  let rowHTML = [];
+
+  const itemCell = (purchase) => `
+    <div class="item-name">${escapeHTML(purchase.item)}</div>
+    ${purchase.itemDescription ? `<div class="item-description">${escapeHTML(purchase.itemDescription)}</div>` : ""}
+    ${purchase.memo ? `<div class="item-memo"><strong>item:</strong> ${escapeHTML(purchase.memo)}</div>` : ""}
+  `;
+
+  if (mode === "po") {
+    const po = quickPOFilter || (records[0] && records[0].num) || elements.search.value.trim();
+    title = `Purchase Order ${po}`;
+    subtitle = `${records.length} line item(s) · ${formatMoney(totalAmount)} total`;
+    headerHTML = `
+      <div class="report-meta-grid">
+        <div><span>Purchase Order</span><strong>${escapeHTML(po)}</strong></div>
+        <div><span>Client</span><strong>${escapeHTML(clients.join(", ") || "—")}</strong></div>
+        <div><span>Vendor</span><strong>${escapeHTML(vendors.join(", ") || "—")}</strong></div>
+        <div><span>Purchase date</span><strong>${escapeHTML(newestDate ? formatDate(newestDate) : "—")}</strong></div>
+      </div>`;
+    columns = ["Item", "Description", "Qty", "Unit price", "Amount"];
+    rowHTML = visibleRecords.map((p) => `
+      <tr>
+        <td class="item-cell">${itemCell(p)}</td>
+        <td>${escapeHTML(p.memo || p.itemDescription || "—")}</td>
+        <td class="numeric">${escapeHTML(formatQuantity(p.qty))}</td>
+        <td class="numeric">${escapeHTML(formatMoney(p.price))}</td>
+        <td class="numeric">${escapeHTML(formatMoney(p.amount))}</td>
+      </tr>`);
+
+  } else if (mode === "client") {
+    const clientName = elements.client.value || clients[0] || elements.search.value.trim();
+    title = `Client Account Statement`;
+    subtitle = `${clientName} · ${records.length} purchase record(s)`;
+    headerHTML = `
+      <div class="report-meta-grid">
+        <div><span>Client</span><strong>${escapeHTML(clientName)}</strong></div>
+        <div><span>Purchase records</span><strong>${records.length.toLocaleString("en-US")}</strong></div>
+        <div><span>Vendors</span><strong>${escapeHTML(vendors.join(", ") || "—")}</strong></div>
+        <div><span>Latest purchase</span><strong>${escapeHTML(newestDate ? formatDate(newestDate) : "—")}</strong></div>
+      </div>`;
+    columns = ["Date", "PO #", "Vendor", "Item", "Qty", "Unit price", "Amount"];
+    rowHTML = visibleRecords.map((p) => `
+      <tr>
+        <td>${escapeHTML(formatDate(p.dateValue))}</td>
+        <td>${filterButton(p.num, "po")}</td>
+        <td>${filterButton(p.vendor, "vendor")}</td>
+        <td class="item-cell">${itemCell(p)}</td>
+        <td class="numeric">${escapeHTML(formatQuantity(p.qty))}</td>
+        <td class="numeric">${escapeHTML(formatMoney(p.price))}</td>
+        <td class="numeric">${escapeHTML(formatMoney(p.amount))}</td>
+      </tr>`);
+
+  } else if (mode === "vendor") {
+    const vendorName = elements.vendor.value || vendors[0] || elements.search.value.trim();
+    title = `Vendor Purchase Report`;
+    subtitle = `${vendorName} · ${records.length} purchase record(s)`;
+    headerHTML = `
+      <div class="report-meta-grid">
+        <div><span>Vendor</span><strong>${escapeHTML(vendorName)}</strong></div>
+        <div><span>Purchase records</span><strong>${records.length.toLocaleString("en-US")}</strong></div>
+        <div><span>Clients</span><strong>${escapeHTML(clients.join(", ") || "—")}</strong></div>
+        <div><span>Total purchased</span><strong>${escapeHTML(formatMoney(totalAmount))}</strong></div>
+      </div>`;
+    columns = ["Date", "PO #", "Client", "Item", "Qty", "Unit price", "Amount"];
+    rowHTML = visibleRecords.map((p) => `
+      <tr>
+        <td>${escapeHTML(formatDate(p.dateValue))}</td>
+        <td>${filterButton(p.num, "po")}</td>
+        <td>${filterButton(p.cliente, "client")}</td>
+        <td class="item-cell">${itemCell(p)}</td>
+        <td class="numeric">${escapeHTML(formatQuantity(p.qty))}</td>
+        <td class="numeric">${escapeHTML(formatMoney(p.price))}</td>
+        <td class="numeric">${escapeHTML(formatMoney(p.amount))}</td>
+      </tr>`);
+  }
+
+  reportHeader.innerHTML = headerHTML;
+  tableHeading.querySelector("h3").textContent = title;
+  tableHeading.querySelector("span").textContent = "Sorted by purchase date, newest first";
+  tableHead.innerHTML = `<tr>${columns.map((column) => `<th>${escapeHTML(column)}</th>`).join("")}</tr>`;
+
+  const totalColspan = Math.max(columns.length - 1, 1);
+  rowHTML.push(`
+    <tr class="total-row">
+      <td colspan="${totalColspan}">TOTAL (${records.length} records)</td>
+      <td class="numeric">${escapeHTML(formatMoney(totalAmount))}</td>
+    </tr>`);
+  elements.body.innerHTML = rowHTML.join("");
+  elements.empty.hidden = records.length !== 0;
+
+  if (loadMoreButton) {
+    loadMoreButton.hidden = visiblePurchaseLimit >= records.length;
+    if (!loadMoreButton.hidden) {
+      loadMoreButton.textContent = `Load 100 More (${Math.min(100, records.length - visiblePurchaseLimit)} remaining in next batch)`;
+    }
+  }
+
+  elements.status.textContent = records.length
+    ? `${records.length.toLocaleString("en-US")} matching record(s) · Showing ${visibleRecords.length.toLocaleString("en-US")} · Total amount: ${formatMoney(totalAmount)}`
+    : "No matching purchases. Try a different item or reset the filters.";
+}
+
+function restoreHistoryLayout() {
+  document.querySelector(".summary-grid").hidden = false;
+  $("reportHeader").hidden = true;
+  const heading = document.querySelector(".table-heading");
+  heading.querySelector("h3").textContent = "Purchase history";
+  heading.querySelector("span").textContent = "Sorted by purchase date, newest first";
+  document.querySelector(".table-scroll thead").innerHTML = `
+    <tr>
+      <th>Date</th><th>Client</th><th>Item</th><th>Vendor</th>
+      <th>PO #</th><th>Qty</th><th>Unit Price</th><th>Amount</th>
+    </tr>`;
+}
+
+
 function renderResults() {
   if (!hasLoaded) return;
 
@@ -679,6 +869,7 @@ function renderResults() {
 
   // No mostrar toda la base sin una consulta o filtro.
   if (!query && !hasFilters) {
+    restoreHistoryLayout();
     elements.section.hidden = true;
 
     const lastPO = getLastMigratedPO();
@@ -711,11 +902,17 @@ function renderResults() {
   elements.updated.textContent =
     `Data file: compras.csv · ${new Date().toLocaleDateString("en-US")}`;
 
-  // Las estadísticas siempre usan todos los registros coincidentes.
-  updateSummary(records);
-
   // Limitar únicamente las filas que se dibujan en pantalla.
   const visibleRecords = records.slice(0, visiblePurchaseLimit);
+  const reportMode = detectReportMode(records);
+
+  if (reportMode !== "history") {
+    renderSpecialReport(records, reportMode, visibleRecords);
+    return;
+  }
+
+  restoreHistoryLayout();
+  updateSummary(records);
 
   // Contar todas las compras de cada artículo.
   const groupCounts = new Map();
@@ -1024,4 +1221,3 @@ elements.body.addEventListener("click", (event) => {
 
 
 loadPurchases();
-
