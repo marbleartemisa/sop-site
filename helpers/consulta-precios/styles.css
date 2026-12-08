@@ -766,3 +766,30 @@ tbody tr:last-child td {
     grid-template-columns: 1fr;
   }
 }
+
+/* Report-specific column widths: prevent generic history widths from
+   misaligning the purchase-order Qty and Unit Price columns. */
+.table-scroll table.report-table-po {
+  table-layout: fixed;
+  min-width: 760px;
+}
+.table-scroll table.report-table-po th:nth-child(1),
+.table-scroll table.report-table-po td:nth-child(1) { width: 22%; text-align: left; }
+.table-scroll table.report-table-po th:nth-child(2),
+.table-scroll table.report-table-po td:nth-child(2) { width: 38%; text-align: left; }
+.table-scroll table.report-table-po th:nth-child(3),
+.table-scroll table.report-table-po td:nth-child(3) { width: 10%; text-align: right; white-space: nowrap; }
+.table-scroll table.report-table-po th:nth-child(4),
+.table-scroll table.report-table-po td:nth-child(4) { width: 15%; text-align: right; white-space: nowrap; }
+.table-scroll table.report-table-po th:nth-child(5),
+.table-scroll table.report-table-po td:nth-child(5) { width: 15%; text-align: right; white-space: nowrap; }
+.table-scroll table.report-table-po th { text-align: right; }
+.table-scroll table.report-table-po th:nth-child(1),
+.table-scroll table.report-table-po th:nth-child(2) { text-align: left; }
+
+/* Client overview remains compact; vendors belong in each transaction row. */
+.report-meta-grid { align-items: stretch; }
+.report-meta-grid > div { min-width: 0; overflow-wrap: anywhere; }
+.report-meta-grid strong { display: block; max-height: 3.4em; overflow: hidden; }
+.table-scroll table.report-table-client th:nth-child(3),
+.table-scroll table.report-table-client td:nth-child(3) { width: 17%; }

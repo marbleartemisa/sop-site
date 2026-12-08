@@ -690,6 +690,7 @@ function renderSpecialReport(records, mode, visibleRecords) {
   const summary = document.querySelector(".summary-grid");
   const reportHeader = $("reportHeader");
   const tableHeading = document.querySelector(".table-heading");
+  const tableElement = document.querySelector(".table-scroll table");
   const tableHead = document.querySelector(".table-scroll thead");
   const table = elements.body.closest("table");
   let loadMoreButton = $("loadMorePurchases");
@@ -759,7 +760,7 @@ function renderSpecialReport(records, mode, visibleRecords) {
       <div class="report-meta-grid">
         <div><span>Client</span><strong>${escapeHTML(clientName)}</strong></div>
         <div><span>Purchase records</span><strong>${records.length.toLocaleString("en-US")}</strong></div>
-        <div><span>Vendors</span><strong>${escapeHTML(vendors.join(", ") || "—")}</strong></div>
+        <div><span>Total purchased</span><strong>${escapeHTML(formatMoney(totalAmount))}</strong></div>
         <div><span>Latest purchase</span><strong>${escapeHTML(newestDate ? formatDate(newestDate) : "—")}</strong></div>
       </div>`;
     columns = ["Date", "PO #", "Vendor", "Item", "Qty", "Unit price", "Amount"];
@@ -799,6 +800,10 @@ function renderSpecialReport(records, mode, visibleRecords) {
   }
 
   reportHeader.innerHTML = headerHTML;
+  tableElement.classList.remove("report-table-po", "report-table-client", "report-table-vendor");
+  if (mode === "po") tableElement.classList.add("report-table-po");
+  if (mode === "client") tableElement.classList.add("report-table-client");
+  if (mode === "vendor") tableElement.classList.add("report-table-vendor");
   tableHeading.querySelector("h3").textContent = title;
   tableHeading.querySelector("span").textContent = "Sorted by purchase date, newest first";
   tableHead.innerHTML = `<tr>${columns.map((column) => `<th>${escapeHTML(column)}</th>`).join("")}</tr>`;
@@ -825,6 +830,7 @@ function renderSpecialReport(records, mode, visibleRecords) {
 }
 
 function restoreHistoryLayout() {
+  document.querySelector(".table-scroll table").classList.remove("report-table-po", "report-table-client", "report-table-vendor");
   document.querySelector(".summary-grid").hidden = false;
   $("reportHeader").hidden = true;
   const heading = document.querySelector(".table-heading");
