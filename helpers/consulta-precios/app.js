@@ -1193,10 +1193,17 @@ elements.body.addEventListener("click", (event) => {
 });
 
 
-  // Esperar a que el usuario haga una pausa al escribir.
-  // Evita procesar la búsqueda después de cada tecla.
+  // Una cadena escrita por el usuario inicia una búsqueda independiente.
+  // Quitar filtros contextuales previos (vendor, cliente, período y PO rápida)
+  // para que no restrinjan los resultados de la nueva consulta.
+  // Los filtros pueden volver a aplicarse después de mostrar los resultados.
   elements.search.addEventListener("input", () => {
     cancelPendingSearch();
+
+    elements.vendor.value = "";
+    elements.client.value = "";
+    elements.period.value = "all";
+    quickPOFilter = "";
 
     searchTimer = setTimeout(() => {
       searchTimer = null;
