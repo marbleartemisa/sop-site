@@ -44,16 +44,22 @@ function normalize(value) {
     .replace(/\s+/g, " ");
 }
 
+// Alias de materiales: agrega aquí variantes de escritura o nombres usados
+// por distintos proveedores. Los datos originales nunca se modifican.
+const materialAliasGroups = {
+  cristallo: ["cristallo", "crystallo", "cristalo", "crystalo", "crystal", "cristal"]
+};
+
 // Normaliza las distintas formas de escribir un material.
 function expandSearchTerm(term) {
   const word = normalize(term);
 
   const synonyms = {
-    mela: "melamine melamina",
-    melamine: "melamine melamina",
-    melamina: "melamine melamina",
-    melmine: "melamine melamina",
-    melamin: "melamine melamina",
+    mela: "mela melamine melamina",
+    melamine: "melamine melamina mela",
+    melamina: "melamine melamina mela",
+    melmine: "melamine melamina melmine melamina",
+    melamin: "melamine melamina melamin",
 
     white: "white blanco blanca snow pearl polar bright",
     blanco: "white blanco blanca",
@@ -76,18 +82,38 @@ function expandSearchTerm(term) {
     panels: "panel panels"
   };
 
-  return synonyms[word] || word;
+  const variants = new Set([word, ...(synonyms[word] || "").split(" ").filter(Boolean)]);
+  for (const aliases of Object.values(materialAliasGroups)) {
+    const normalizedAliases = aliases.map(normalize);
+    if (normalizedAliases.some((alias) => alias === word || alias.includes(` ${word} `) || word.includes(` ${alias} `))) {
+      normalizedAliases.forEach((alias) => alias.split(" ").forEach((part) => variants.add(part)));
+    }
+  }
+  return [...variants].join(" ");
+}
+
+function editDistance(a, b) {
+  if (a === b) return 0;
+  if (Math.abs(a.length - b.length) > 2) return 3;
+  let previous = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const current = [i];
+    for (let j = 1; j <= b.length; j++) {
+      current[j] = Math.min(
+        current[j - 1] + 1,
+        previous[j] + 1,
+        previous[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)
+      );
+    }
+    previous = current;
+  }
+  return previous[b.length];
 }
 
 function matchesSearch(purchase, query) {
-  const terms = normalize(query)
-    .split(" ")
-    .filter(Boolean);
-
+  const terms = normalize(query).split(" ").filter(Boolean);
   if (!terms.length) return true;
 
-  // Incluir los tres campos relacionados con el artículo,
-  // además de proveedor, cliente, orden y tipo.
   const searchableText = normalize([
     purchase.item,
     purchase.itemDescription,
@@ -97,19 +123,19 @@ function matchesSearch(purchase, query) {
     purchase.cliente,
     purchase.type
   ].join(" "));
+  const searchableWords = searchableText.split(" ").filter(Boolean);
 
-  // Cada palabra buscada puede encontrarse en cualquiera
-  // de los campos, no necesariamente en el mismo campo.
   return terms.every((term) => {
-    const variants = expandSearchTerm(term).split(" ");
+    const variants = expandSearchTerm(term).split(" ").filter(Boolean);
+    if (variants.some((variant) => searchableText.includes(variant))) return true;
 
-    return variants.some((variant) =>
-      variant.length > 0 && searchableText.includes(variant)
+    // Tolerar errores tipográficos pequeños en palabras largas.
+    const maxDistance = term.length >= 8 ? 2 : term.length >= 5 ? 1 : 0;
+    return maxDistance > 0 && searchableWords.some((word) =>
+      word.length >= 5 && editDistance(term, word) <= maxDistance
     );
   });
 }
-
-
 
 
 
