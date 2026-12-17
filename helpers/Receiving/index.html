@@ -53,14 +53,13 @@
         <h1>Receiving & Material Traceability</h1>
 
         <p>
-          Centralized historical records of material purchases, supplier
-          communications, project references and supporting photographs.
+          One search for materials received, supplier communications, project references and supporting photographs.
         </p>
       </div>
 
       <div class="heading-status">
         <span class="status-indicator"></span>
-        Historical database
+        Receiving database
       </div>
 
     </section>
@@ -74,10 +73,7 @@
       <div>
         <strong>Why this system exists</strong>
         <p>
-          Receiving helps recover material traceability by bringing
-          historical information into one searchable place. A message or
-          photograph is historical evidence — it does not automatically
-          confirm that material is still physically available.
+          Receiving brings historical messages and newly registered materials into one searchable place. A receipt confirms that an item was recorded as received; current physical availability must still be verified.
         </p>
       </div>
 
@@ -89,7 +85,7 @@
 
       <button class="module-tab active" data-tab="history">
         <span class="tab-icon">⌕</span>
-        Historical Search
+        Receiving Search
       </button>
 
         <button class="module-tab" data-tab="receipts">
@@ -112,10 +108,9 @@
 
         <div class="panel-heading">
           <div>
-            <h2>Search historical records</h2>
+            <h2>Search all receiving records</h2>
             <p>
-              Search by material, supplier, purchase order, project,
-              brand or words contained in the original message.
+              Search by material, brand, supplier, customer, purchase order, barcode or words from the original message.
             </p>
           </div>
         </div>
@@ -130,7 +125,7 @@
               <input
                 type="search"
                 id="searchInput"
-                placeholder="Example: Cosentino, Dekton Awake, PO number, project..."
+                placeholder="Example: Roble Aurora, sink, handles, supplier, PO, customer..."
                 autocomplete="off"
               >
 
@@ -141,7 +136,7 @@
             </div>
 
             <button type="submit" class="primary-button" id="searchButton">
-              Search records
+              Search
             </button>
 
           </div>
@@ -214,8 +209,8 @@
         <div class="sync-status-header">
           <div>
             <span class="sync-status-eyebrow">RECEIVING · UPDATE STATUS</span>
-            <h2>Database synchronization</h2>
-            <p>Comparison between received messages and searchable records.</p>
+            <h2>Historical WhatsApp synchronization</h2>
+            <p>Comparison between source records and searchable records.</p>
           </div>
 
           <button
@@ -232,7 +227,7 @@
           <article class="sync-status-card">
             <div class="sync-status-label">
               <span class="sync-status-dot received"></span>
-              LAST MESSAGE RECEIVED
+              LATEST SOURCE RECORD
             </div>
 
             <div
@@ -243,14 +238,14 @@
             </div>
 
             <div class="sync-status-description">
-              Latest record in MESSAGES_CLEAN
+              Latest historical WhatsApp record
             </div>
           </article>
 
           <article class="sync-status-card">
             <div class="sync-status-label">
               <span class="sync-status-dot indexed"></span>
-              LAST MESSAGE INDEXED
+              LATEST INDEXED RECORD
             </div>
 
             <div
@@ -261,7 +256,7 @@
             </div>
 
             <div class="sync-status-description">
-              Latest record available for historical search
+              Latest WhatsApp record available in Receiving Search
             </div>
           </article>
 
@@ -283,9 +278,9 @@
       <section class="summary-grid">
 
         <article class="summary-card">
-          <div class="summary-label">Messages found</div>
+          <div class="summary-label">Matching records</div>
           <div class="summary-value" id="messageCount">—</div>
-          <div class="summary-description">Historical communications</div>
+          <div class="summary-description">Messages and received materials</div>
         </article>
 
         <article class="summary-card">
@@ -309,9 +304,9 @@
         <div class="results-heading">
 
           <div>
-            <h2>Historical records</h2>
+            <h2>Search results</h2>
             <p id="resultsSubtitle">
-              Search the historical database to view messages and related files.
+              Messages and received materials appear together, with their related files.
             </p>
           </div>
 
@@ -328,7 +323,7 @@
           <div>
             <strong>Secure connection pending</strong>
             <p>
-              The historical database is ready. The secure connection between
+              The Receiving database is ready. The secure connection between
               this interface and the internal Apps Script service has not yet
               been enabled.
             </p>
@@ -342,11 +337,10 @@
 
             <div class="empty-icon">⌕</div>
 
-            <h3>Search the Artemisa history</h3>
+            <h3>Search Artemisa Receiving</h3>
 
             <p>
-              Enter a material, supplier, project or other keyword to find
-              historical messages and their associated photographs.
+              Enter a material, supplier, customer, project or other keyword to find matching receipts, historical messages and associated files.
             </p>
 
           </div>
