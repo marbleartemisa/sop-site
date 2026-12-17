@@ -3,7 +3,7 @@
 
 /**
  * ARTEMISA RECEIVING
- * Historical search and message detail.
+ * Unified Receiving search and message detail.
  */
 
 const RECEIVING_CONFIG = {
@@ -1457,9 +1457,11 @@ function initializeReceiving() {
     const message = RECEIVING_STATE.results[index];
 
     if (message) {
-
-      showMessageDetail(message);
-
+      if (message.SourceType === "RECEIPT") {
+        showReceiptSearchDetail(message);
+      } else {
+        showMessageDetail(message);
+      }
     }
 
   });
@@ -1479,9 +1481,11 @@ function initializeReceiving() {
       RECEIVING_STATE.results[Number(card.dataset.messageIndex)];
 
     if (message) {
-
-      showMessageDetail(message);
-
+      if (message.SourceType === "RECEIPT") {
+        showReceiptSearchDetail(message);
+      } else {
+        showMessageDetail(message);
+      }
     }
 
   });
@@ -2264,7 +2268,7 @@ async function searchHistoricalRecords(keepState) {
     console.error("Receiving API error:", error);
 
     showApiError(
-      "Unable to retrieve historical records. " +
+      "Unable to retrieve receiving records. " +
       error.message +
       ". Check the API connection and browser console."
     );
@@ -2412,17 +2416,17 @@ async function loadReceivingSyncStatus() {
     if (!hasReceived && !hasIndexed) {
       feedbackElement.className = "sync-status-feedback";
       feedbackElement.textContent =
-        "No message records were found in the source or search index.";
+        "No historical WhatsApp messages were found in the source or index.";
 
     } else if (hasPendingIndexing || (hasReceived && !hasIndexed)) {
       feedbackElement.className = "sync-status-feedback is-warning";
       feedbackElement.textContent =
-        "Attention: new messages have been received but may not yet be available in Historical Search.";
+        "Attention: new WhatsApp messages may not yet be included in the historical portion of the unified search index.";
 
     } else {
       feedbackElement.className = "sync-status-feedback is-success";
       feedbackElement.textContent =
-        "Synchronization is up to date. The latest received message is included in the historical search index.";
+        "Historical WhatsApp synchronization is up to date. New receipts are synchronized when they are saved.";
     }
 
     console.info("Receiving synchronization status:", data);
@@ -2509,8 +2513,8 @@ function renderSearchResults(data) {
 
   document.getElementById("resultsSubtitle").textContent =
     messages.length
-      ? "Select a message to inspect its full content and associated files."
-      : "No messages match your search criteria.";
+      ? "Select any result to inspect the material, receipt details, original message and attached files."
+      : "No receiving records match your search criteria.";
 
   const systemMessage = document.getElementById("systemMessage");
   if (systemMessage) systemMessage.hidden = true;
@@ -2557,7 +2561,16 @@ function renderSearchResults(data) {
       ? messageText.substring(0, 300) + "…"
       : messageText;
 
-    const status = getMessageStatus(files);
+    const isReceipt = message.SourceType === "RECEIPT";
+    const status = isReceipt
+      ? { label: "RECEIVED MATERIAL", className: "status-matched" }
+      : getMessageStatus(files);
+    const heading = isReceipt
+      ? (message.Item && (message.Item.ItemName || message.Item.Material)) || message.MessageID
+      : message.MessageID;
+    const meta = isReceipt
+      ? [message.Date, message.Supplier || message.Sender, message.Project ? "Project: " + message.Project : ""].filter(Boolean).join(" · ")
+      : [message.Date, message.Time, message.Sender].filter(Boolean).join(" · ");
 
     return `
       <article
@@ -2565,26 +2578,22 @@ function renderSearchResults(data) {
         data-message-index="${index}"
         role="button"
         tabindex="0"
-        aria-label="Open message ${escapeHTML(message.MessageID)}">
+        aria-label="Open ${isReceipt ? "receipt material" : "message"} ${escapeHTML(message.MessageID)}">
 
         <div class="receiving-result-main">
           <div class="receiving-result-top">
-            <strong>${escapeHTML(message.MessageID || "Message")}</strong>
+            <strong>${escapeHTML(heading || (isReceipt ? "Received material" : "Message"))}</strong>
             <span class="receiving-status ${status.className}">
               ${escapeHTML(status.label)}
             </span>
           </div>
 
-          <div class="receiving-result-meta">
-            ${escapeHTML(message.Date || "")}
-            ${message.Time ? " · " + escapeHTML(message.Time) : ""}
-            ${message.Sender ? " · " + escapeHTML(message.Sender) : ""}
-          </div>
+          <div class="receiving-result-meta">${escapeHTML(meta)}</div>
 
           <div class="receiving-result-text">${escapeHTML(snippet)}</div>
 
           <div class="receiving-result-footer">
-            <span>${escapeHTML(message.MediaType || "TEXT")}</span>
+            <span>${isReceipt ? "RECEIPT · " + escapeHTML(message.ReceiptID || "") : escapeHTML(message.MediaType || "TEXT")}</span>
             <span>${files.length} associated file(s)</span>
             <span class="receiving-open-label">View details →</span>
           </div>
@@ -2626,6 +2635,66 @@ function getMessageStatus(files) {
   }
 
   return { label: statuses[0] || "UNCLASSIFIED", className: "status-neutral" };
+}
+
+
+/* --------------------------------------------------
+   NEW RECEIPT SEARCH DETAIL
+-------------------------------------------------- */
+
+function showReceiptSearchDetail(result) {
+  const receipt = result.Receipt || {};
+  const item = result.Item || {};
+  const files = Array.isArray(result.Files) ? result.Files : [];
+  closeMessageDetail();
+
+  const overlay = document.createElement("div");
+  overlay.id = "receivingDetailOverlay";
+  overlay.className = "receiving-detail-overlay";
+
+  const fields = [
+    ["Material", item.ItemName], ["Material type", item.Material],
+    ["Brand", item.Brand], ["Manufacturer", item.Manufacturer],
+    ["Model", item.Model], ["Color", item.Color],
+    ["Thickness", item.Thickness], ["Finish", item.Finish],
+    ["Dimensions", item.Dimensions], ["Barcode", item.Barcode],
+    ["Lot number", item.LotNumber], ["Quantity", [item.Quantity, item.Unit].filter(Boolean).join(" ")],
+    ["Project / Customer", item.Project || receipt.Project], ["Supplier", receipt.Supplier || item.Supplier],
+    ["PO number", item.PONumber || receipt.PONumber], ["Invoice", receipt.InvoiceNumber],
+    ["Tracking", receipt.TrackingNumber], ["Received date", receipt.ReceiptDate],
+    ["Received by", receipt.ReceivedBy], ["Storage location", receipt.StorageLocation],
+    ["Condition", item.Condition || receipt.Condition]
+  ].filter(function(pair) { return pair[1] !== undefined && pair[1] !== null && String(pair[1]).trim() !== ""; });
+
+  const fieldHTML = fields.map(function(pair) {
+    return `<div><span>${escapeHTML(pair[0])}</span><strong>${escapeHTML(pair[1])}</strong></div>`;
+  }).join("");
+
+  const fileHTML = files.length ? files.map(function(file) {
+    const name = file.Name || "Attached file";
+    if (file.ThumbnailURL) {
+      return `<div class="receiving-file-card"><a href="${escapeHTML(file.URL || file.ThumbnailURL)}" target="_blank" rel="noopener noreferrer" class="receiving-detail-image-link"><img src="${escapeHTML(file.ThumbnailURL)}" alt="${escapeHTML(name)}" class="receiving-detail-image" loading="lazy"><span>Open original image ↗</span></a><div class="receiving-file-info"><strong>${escapeHTML(name)}</strong><span>${escapeHTML(file.FileCategory || file.Type || "File")}</span></div></div>`;
+    }
+    return `<div class="receiving-file-card"><a class="receiving-document-link" href="${escapeHTML(file.URL || "#")}" target="_blank" rel="noopener noreferrer">${escapeHTML(name)} ↗</a><div class="receiving-file-info"><span>${escapeHTML(file.FileCategory || file.Type || "File")}</span></div></div>`;
+  }).join("") : `<p class="receiving-no-files">No files are associated with this receipt.</p>`;
+
+  overlay.innerHTML = `
+    <div class="receiving-detail-panel" role="dialog" aria-modal="true" aria-labelledby="receivingDetailTitle">
+      <div class="receiving-detail-header">
+        <div><span class="receiving-detail-eyebrow">RECEIVED MATERIAL</span><h2 id="receivingDetailTitle">${escapeHTML(item.ItemName || item.Material || "Receipt detail")}</h2><span>${escapeHTML(result.ReceiptID || "")}</span></div>
+        <div class="receiving-detail-actions"><button type="button" class="receiving-detail-close" aria-label="Close details">×</button></div>
+      </div>
+      <div class="receiving-detail-body">
+        <section class="receiving-detail-section"><h3>Material and receipt information</h3><div class="receiving-detail-metadata">${fieldHTML}</div></section>
+        ${item.Notes || receipt.Notes || receipt.OriginalText ? `<section class="receiving-detail-section"><h3>Notes / Original message</h3><div class="receiving-full-message">${escapeHTML([item.Notes,receipt.Notes,receipt.OriginalText].filter(Boolean).join("\n\n"))}</div></section>` : ""}
+        <section class="receiving-detail-section"><h3>Attached files (${files.length})</h3><div class="receiving-file-grid">${fileHTML}</div></section>
+      </div>
+    </div>`;
+
+  document.body.appendChild(overlay);
+  overlay.querySelector(".receiving-detail-close").addEventListener("click", closeMessageDetail);
+  overlay.addEventListener("click", function(event) { if (event.target === overlay) closeMessageDetail(); });
+  document.addEventListener("keydown", handleDetailEscape);
 }
 
 
@@ -3276,7 +3345,7 @@ function showLoadingState() {
     container.innerHTML = `
       <div class="empty-state">
         <div class="receiving-loader"></div>
-        <h3>Searching historical records…</h3>
+        <h3>Searching all Receiving records…</h3>
         <p>Connecting to the Artemisa Receiving database.</p>
       </div>
     `;
