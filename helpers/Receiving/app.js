@@ -930,6 +930,174 @@ function refreshMaterialItemCards() {
 
 
 
+/********************************************************
+ * MATERIAL RECEIVING - RESET AND COMPLETION LOCK
+ ********************************************************/
+
+function setMaterialReceiptLocked(locked, allowRetry) {
+  const form = document.getElementById('materialReceiptForm');
+  if (!form) return;
+
+  const clearButton = document.getElementById('resetMaterialReceipt');
+  const saveButton = document.getElementById('saveMaterialReceipt');
+
+  form.querySelectorAll('input, select, textarea, button').forEach(function(control) {
+    if (control === clearButton) return;
+
+    if (control === saveButton) {
+      control.disabled = !!locked && !allowRetry;
+      return;
+    }
+
+    control.disabled = !!locked;
+  });
+
+  form.classList.toggle('receipt-locked', !!locked);
+
+  if (saveButton) {
+    if (locked && allowRetry) {
+      saveButton.textContent = 'Retry Pending File Uploads';
+    } else if (locked) {
+      saveButton.textContent = 'Receipt Completed';
+    } else {
+      saveButton.textContent = 'Save Material Receipt';
+    }
+  }
+
+  if (clearButton) {
+    clearButton.disabled = !!MATERIAL_RECEIVING_STATE.saving ||
+      !!MATERIAL_RECEIVING_STATE.uploading;
+  }
+}
+
+
+function clearMaterialReceiptForm() {
+  const form = document.getElementById('materialReceiptForm');
+  const container = document.getElementById('materialItemsContainer');
+  const feedback = document.getElementById('materialReceiptFeedback');
+  const receivedBy = document.getElementById('materialReceivedBy');
+  const receivedByValue = receivedBy ? receivedBy.value : '';
+
+  if (!form || MATERIAL_RECEIVING_STATE.saving ||
+      MATERIAL_RECEIVING_STATE.uploading) {
+    return;
+  }
+
+  // Restore normal form defaults (e.g. Ship From = Miami, FL).
+  form.reset();
+
+  // Keep the logged-in receiver, which is readonly and may be populated dynamically.
+  if (receivedBy) receivedBy.value = receivedByValue;
+
+  // Remove extra material cards so the next receipt starts with exactly one item.
+  if (container) {
+    const cards = Array.from(container.querySelectorAll('.material-item-card'));
+    cards.slice(1).forEach(function(card) {
+      card.remove();
+    });
+
+    const firstCard = container.querySelector('.material-item-card');
+
+    if (firstCard) {
+      firstCard.querySelectorAll('[data-field], [data-lens-text], [data-scan-input]')
+        .forEach(function(field) {
+          field.value = '';
+        });
+
+      firstCard.querySelectorAll('[data-scan-status]').forEach(function(status) {
+        status.textContent =
+          'No label scanned. You can also enter the information manually.';
+      });
+
+      firstCard.querySelectorAll('[data-text-status]').forEach(function(status) {
+        status.textContent =
+          'Paste the product information to identify this material.';
+      });
+
+      // Remove temporary AI/scanner data stored on the card.
+      [
+        '_scanLabelFile',
+        '_aiProductCode',
+        '_aiPackageQuantity',
+        '_aiPackageUnit',
+        '_aiPackageType',
+        '_aiProductDescription',
+        '_aiHandlingInstructions',
+        '_aiConfidenceNotes'
+      ].forEach(function(key) {
+        try { delete firstCard[key]; } catch (error) {}
+      });
+    }
+
+    refreshMaterialItemCards();
+  }
+
+  // Clear all file and receipt state from the previous transaction.
+  MATERIAL_RECEIVING_STATE.selectedFiles = [];
+  MATERIAL_RECEIVING_STATE.existingFiles = [];
+  MATERIAL_RECEIVING_STATE.receiptId = null;
+  MATERIAL_RECEIVING_STATE.saving = false;
+  MATERIAL_RECEIVING_STATE.uploading = false;
+
+  const fileInput = document.getElementById('materialReceiptFiles');
+  if (fileInput) fileInput.value = '';
+
+  const selectedFiles = document.getElementById('materialSelectedFiles');
+  if (selectedFiles) selectedFiles.innerHTML = '';
+
+  const existingFiles = document.getElementById('materialExistingFiles');
+  if (existingFiles) existingFiles.innerHTML = '';
+
+  const receiptIdLabel = document.getElementById('materialReceiptId');
+  if (receiptIdLabel) receiptIdLabel.textContent = 'NEW RECEIPT';
+
+  if (feedback) {
+    feedback.textContent = '';
+    feedback.className = 'form-feedback';
+  }
+
+  initializeMaterialReceivedDate();
+  setMaterialReceiptLocked(false, false);
+
+  // Remove stale validation styling/messages and return focus to the description.
+  form.querySelectorAll('.is-invalid, .invalid').forEach(function(element) {
+    element.classList.remove('is-invalid', 'invalid');
+  });
+
+  const description = container &&
+    container.querySelector('[data-field="ItemName"]');
+
+  if (description) description.focus();
+}
+
+
+function initializeMaterialReceiptReset() {
+  const clearButton = document.getElementById('resetMaterialReceipt');
+
+  if (!clearButton || clearButton.dataset.resetInitialized === 'true') return;
+
+  clearButton.dataset.resetInitialized = 'true';
+
+  clearButton.addEventListener('click', function() {
+    if (MATERIAL_RECEIVING_STATE.saving ||
+        MATERIAL_RECEIVING_STATE.uploading) return;
+
+    if (MATERIAL_RECEIVING_STATE.receiptId &&
+        MATERIAL_RECEIVING_STATE.selectedFiles.length > 0) {
+      const confirmed = window.confirm(
+        'This receipt has already been saved, but some files are still pending. ' +
+        'Clearing the form will discard the pending file uploads. Continue?'
+      );
+
+      if (!confirmed) return;
+    }
+
+    clearMaterialReceiptForm();
+  });
+}
+
+
+
 async function saveMaterialReceipt(event) {
   event.preventDefault();
 
@@ -963,11 +1131,12 @@ async function saveMaterialReceipt(event) {
         if (feedback) {
           feedback.textContent =
             'Receipt already saved: ' + receiptId +
-            '. There are no pending files to upload.';
+            '. There are no pending files to upload. Use Clear Form to start a new receipt.';
 
           feedback.className = 'receipt-feedback success';
         }
 
+        setMaterialReceiptLocked(true, false);
         return;
       }
 
@@ -994,10 +1163,15 @@ async function saveMaterialReceipt(event) {
 
           feedback.textContent =
             'Receipt: ' + receiptId +
-            '. All pending files uploaded successfully.';
+            '. All pending files uploaded successfully. Use Clear Form to start a new receipt.';
 
           feedback.className = 'receipt-feedback success';
+          setMaterialReceiptLocked(true, false);
         }
+      }
+
+      if (uploadResult.failed.length > 0) {
+        setMaterialReceiptLocked(true, true);
       }
 
       return;
@@ -1129,6 +1303,14 @@ async function saveMaterialReceipt(event) {
       feedback.textContent = message;
     }
 
+    // Once a receipt exists, never allow its fields to be edited as if it
+    // were a new transaction. Keep Save enabled only to retry failed uploads.
+    if (uploadResult.failed.length > 0) {
+      setMaterialReceiptLocked(true, true);
+    } else {
+      setMaterialReceiptLocked(true, false);
+    }
+
   } catch (error) {
 
     console.error('Material Receipt save error:', error);
@@ -1143,9 +1325,20 @@ async function saveMaterialReceipt(event) {
     MATERIAL_RECEIVING_STATE.saving = false;
 
     if (saveButton) {
-      saveButton.disabled = false;
-      saveButton.textContent = 'Save Material Receipt';
+      if (MATERIAL_RECEIVING_STATE.receiptId) {
+        const hasPendingFiles = MATERIAL_RECEIVING_STATE.selectedFiles.length > 0;
+        saveButton.disabled = !hasPendingFiles;
+        saveButton.textContent = hasPendingFiles
+          ? 'Retry Pending File Uploads'
+          : 'Receipt Completed';
+      } else {
+        saveButton.disabled = false;
+        saveButton.textContent = 'Save Material Receipt';
+      }
     }
+
+    const clearButton = document.getElementById('resetMaterialReceipt');
+    if (clearButton) clearButton.disabled = false;
   }
 }
 
@@ -1517,6 +1710,7 @@ function initializeReceiving() {
   initializeMaterialItems();
   initializeMaterialFileSelection();
   initializeMaterialScanner();
+  initializeMaterialReceiptReset();
 
   const materialReceiptForm = document.getElementById('materialReceiptForm');
   
