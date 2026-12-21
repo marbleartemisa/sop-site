@@ -1639,6 +1639,7 @@ document.addEventListener("click", function(e) {
   }
 });
 
+
 /* ===== LOGIN MODAL ===== */
 
 function openLogin(){
@@ -1649,10 +1650,104 @@ function closeLogin(){
   document.getElementById("loginModal").style.display = "none";
 }
 
+
+/* ===== VARIABLES DE PERMISOS Y MODULOS ===== */
+
+let userPermissions = [];
+let modulosActivos = [];
+
+
+/* ===== CARGAR MODULOS ACTIVOS ===== */
+
+async function cargarModulos(){
+
+  const { data, error } = await supabaseClient
+    .from("modules")
+    .select(`
+      id,
+      slug,
+      name,
+      path,
+      icon,
+      is_active,
+      sort_order
+    `)
+    .eq("is_active", true)
+    .order("sort_order", { ascending: true });
+
+  if(error){
+    console.error("Error cargando módulos:", error);
+    throw new Error("No se pudieron cargar los módulos.");
+  }
+
+  modulosActivos = data || [];
+
+  return modulosActivos;
+}
+
+
+/* ===== CARGAR PERMISOS DEL USUARIO ===== */
+
+async function cargarPermisos(roleId){
+
+  const { data, error } = await supabaseClient
+    .from("role_permissions")
+    .select(`
+      module_id,
+      can_view,
+      can_use,
+      can_edit,
+      can_admin
+    `)
+    .eq("role_id", roleId);
+
+  if(error){
+    console.error("Error cargando permisos:", error);
+    throw new Error("No se pudieron cargar los permisos del usuario.");
+  }
+
+  userPermissions = data || [];
+
+  return userPermissions;
+}
+
+
+/* ===== VERIFICAR PERMISOS ===== */
+
+function tienePermiso(moduleSlug, permiso = "can_view"){
+
+  const permisosValidos = [
+    "can_view",
+    "can_use",
+    "can_edit",
+    "can_admin"
+  ];
+
+  if(!permisosValidos.includes(permiso)){
+    return false;
+  }
+
+  const modulo = modulosActivos.find(
+    m => m.slug === moduleSlug
+  );
+
+  if(!modulo) return false;
+
+  const permisoUsuario = userPermissions.find(
+    p => p.module_id === modulo.id
+  );
+
+  if(!permisoUsuario) return false;
+
+  return permisoUsuario[permiso] === true;
+}
+
+
 /* ===== CARGAR PERFIL SUPABASE ===== */
 
 async function cargarPerfil(user){
 
+  // 1. Buscar perfil del usuario
   const { data: profile, error } = await supabaseClient
     .from("profiles")
     .select(`
@@ -1672,27 +1767,51 @@ async function cargarPerfil(user){
     throw new Error("No se encontró el perfil del usuario.");
   }
 
+  // 2. Verificar si el usuario está activo
   if(!profile.is_active){
     await supabaseClient.auth.signOut();
     throw new Error("Esta cuenta está desactivada.");
   }
 
+  // 3. Buscar el rol correspondiente
+  const { data: role, error: roleError } = await supabaseClient
+    .from("roles")
+    .select("slug")
+    .eq("id", profile.role_id)
+    .single();
+
+  if(roleError || !role){
+    console.error("Error cargando rol:", roleError);
+    await supabaseClient.auth.signOut();
+    throw new Error("No se pudo verificar el rol del usuario.");
+  }
+
+  // 4. Construir usuario autenticado
   currentUser = {
     authUserId: user.id,
     correo: user.email,
     usuario: profile.full_name,
     username: profile.username || user.email,
     depto: profile.department,
-    role_id: profile.role_id
+    role_id: profile.role_id,
+    role_slug: role.slug
   };
 
-  mostrarUsuario(currentUser);
+  // 5. Cargar módulos activos
+  await cargarModulos();
 
+  // 6. Cargar permisos del usuario
+  await cargarPermisos(currentUser.role_id);
+
+  // 7. Mostrar usuario
+  mostrarUsuario(currentUser);
   mostrarBienvenida(currentUser.username);
 
   return currentUser;
 }
 
+         
+      
 /* ===== INICIAR SESION ===== */
 
 async function iniciarSesion(){
@@ -1770,7 +1889,7 @@ function mostrarUsuario(user){
 function getReceivingSender() {
   if (!currentUser) return "";
 
-  return currentUser.usuario || "";
+  return currentUser.username || currentUser.usuario || "";
 }
 
 /* ===== BIENVENIDA ===== */
@@ -2364,25 +2483,24 @@ function sortTable(field){
 
 /* ===== EDITAR SOP ===== */
 function editSOP(){
+
   if(!currentUser){
     alert("Debe iniciar sesión");
     openLogin();
     return;
   }
 
-  const pass = prompt("Ingrese su clave");
-  if(pass === currentUser.clave){
-    window.location.href="/sop-site/sop-viewer-edit/";
-  }else{
-    alert("Clave incorrecta");
+  if(currentUser.role_slug !== "admin"){
+    alert("No tienes autorización para editar el SOP oficial.");
+    return;
   }
-}
 
+  window.location.href = "/sop-site/sop-viewer-edit/";
+}
+      
 function openSOP(url){
   window.location.href = "/sop-site/viewer.html?doc=" + url;
 }
-
-/* ===== INIT ===== */
 
 /* ===== INIT SUPABASE ===== */
 
@@ -2425,6 +2543,8 @@ window.addEventListener("DOMContentLoaded", async ()=>{
     if(data.session){
 
       await cargarPerfil(data.session.user);
+
+      closeLogin();
 
     }else{
 
