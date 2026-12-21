@@ -304,18 +304,21 @@ const spinner=btn.querySelector(".spinner");
 document.getElementById("sopForm").addEventListener("submit", async function(e){
   e.preventDefault();
 
-  let datosEmpleado=document.getElementById("employee").value.split("|");
-  let nombre=datosEmpleado[0], correo=datosEmpleado[1], cargo=datosEmpleado[2], departamentoEmpleado=datosEmpleado[3];
-  let depto=document.getElementById("departamento").value.trim();
-  let objetivo=document.getElementById("objetivo").value.trim();
-  let areas=document.getElementById("areas").value.trim();
-  let resumen=document.getElementById("resumen").value.trim();
-
-  if(!nombre || !depto || !objetivo || !areas || !resumen){
-    mostrarNotificacion("Complete todos los campos obligatorios","error");
+   const datosEmpleado = document.getElementById("employee").value.split("|");
+  
+  const nombre = datosEmpleado[0]?.trim() || "";
+  const correo = datosEmpleado[1]?.trim() || "";
+  const cargo = datosEmpleado[2]?.trim() || "";
+  
+  const depto = document.getElementById("departamento").value.trim();
+  const objetivo = document.getElementById("objetivo").value.trim();
+  const areas = document.getElementById("areas").value.trim();
+  const resumen = document.getElementById("resumen").value.trim();
+  
+  if(!nombre || !correo || !cargo || !depto || !objetivo || !areas || !resumen){
+    mostrarNotificacion("Complete todos los campos obligatorios y seleccione un empleado válido.","error");
     return;
   }
-
   btn.disabled=true; 
   btnText.innerText="Enviando..."; 
   spinner.style.display="inline-block";
