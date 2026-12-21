@@ -200,20 +200,53 @@ label{
   <div style="background:#1e1e2f;padding:30px;border-radius:12px;width:90%;max-width:350px;text-align:center;color:white;">
     <h3>Iniciar sesión</h3>
 
-<input
-  type="email"
-  id="loginEmail"
-  placeholder="Correo electrónico"
-  autocomplete="username"
-  style="width:100%;padding:10px;margin-bottom:10px;border-radius:6px;"
->
+    <select id="loginUser" style="width:100%;padding:10px;margin-bottom:10px;border-radius:6px;">
+      <option value="">Seleccione usuario</option>
+    </select>
 
     <input type="password" id="loginPass" placeholder="Clave" style="width:100%;padding:10px;margin-bottom:10px;border-radius:6px;">
 
     <div id="loginError" style="color:red;display:none;">Datos incorrectos</div>
 
-    <button type="button" onclick="login()">Entrar</button>
+    <button onclick="login()">Entrar</button>
   </div>
+</div>
+
+<!-- FORMULARIO -->
+<div class="container">
+<h1>Registrar Solicitud de SOP - Rev 4.02</h1>
+<form id="sopForm" enctype="multipart/form-data">
+<label>Empleado</label>
+<select id="employee" required>
+<option value="">Seleccione empleado</option>
+<option value="Damian Molina|damian@artemisamarble.com|Presidente|Ventas">Damian Molina - Presidente</option>
+<option value="Alberto Molina|frontdesk@artemisamarble.com|Frontdesk|Administracion">Alberto Molina - Frontdesk</option>
+<option value="Gabriel Batista|sales@artemisamarble.com|Ventas|Comercial">Gabriel Batista - Ventas</option>
+<option value="Jenny Perez|jenny@artemisamarble.com|Manager|Ventas">Jenny Perez - Manager</option>
+<option value="Yozusi Urdaneta|wood@artemisamarble.com|Shopdrawing|Diseño">Yozusi Urdaneta - Shopdrawing</option>
+<option value="Yoandry Perez|yoandry@artemisamarble.com|Manager|Producción">Yoandry Perez - Manager</option>
+<option value="Wendy Romanach|accounting@artemisamarble.com|Accounting|Administracion">Wendy Romanach - Accounting</option>
+<option value="Rolando Diaz|rolando@artemisamarble.com|Medidor|Medida">Rolando Diaz - Medidor</option>
+<option value="Krishna Camila Rojas|jobs@artemisamarble.com|Shopdrawing|Diseño">Krishna Camila Rojas - Shopdrawing</option>
+<option value="Gregorio Abreu|stone.production@artemisamarble.com|Medidor|Medida">Gregorio Abreu - Medidor</option>
+<option value="Juan Pablo Molina|sales3@artemisamarble.com|Shopdrawing|Diseño">Juan Pablo Molina - Shopdrawing</option>
+<option value="Kevin Pastor|sales4@artemisamarble.com|Ventas|Comercial">Kevin Pastor - Ventas</option>
+<option value="Eliana Pineda|info@artemisamarble.com|Ventas|Comercial">Eliana Pineda - Ventas</option>
+<option value="Carlos Herrera|control@artemisamarble.com|Controller|Control">Carlos Herrera - Controller</option>
+</select>
+
+<input type="text" id="departamento" placeholder="Área / Departamento" required>
+<input type="text" id="objetivo" placeholder="Objetivo del SOP" required>
+<input type="text" id="areas" placeholder="Áreas o roles involucrados" required>
+<textarea id="resumen" rows="4" placeholder="Resumen de instrucciones" required></textarea>
+<label>Adjuntar archivos (PDF o imágenes)</label>
+<input type="file" id="archivos" multiple>
+
+<button type="submit" id="btnEnviar">
+  <span class="btn-text">Registrar Solicitud</span>
+  <span class="spinner" style="display:none;"><i class="fa fa-spinner fa-spin"></i></span>
+</button>
+</form>
 </div>
 
 
@@ -270,32 +303,19 @@ const spinner=btn.querySelector(".spinner");
 
 document.getElementById("sopForm").addEventListener("submit", async function(e){
   e.preventDefault();
-  // Verificar autorización antes de registrar una solicitud
-  if(!currentUser || !accesoVerificado){
-    mostrarNotificacion("Debe iniciar sesión para registrar una solicitud.","error");
-    openLogin();
+
+  let datosEmpleado=document.getElementById("employee").value.split("|");
+  let nombre=datosEmpleado[0], correo=datosEmpleado[1], cargo=datosEmpleado[2], departamentoEmpleado=datosEmpleado[3];
+  let depto=document.getElementById("departamento").value.trim();
+  let objetivo=document.getElementById("objetivo").value.trim();
+  let areas=document.getElementById("areas").value.trim();
+  let resumen=document.getElementById("resumen").value.trim();
+
+  if(!nombre || !depto || !objetivo || !areas || !resumen){
+    mostrarNotificacion("Complete todos los campos obligatorios","error");
     return;
   }
 
-  if(!tienePermiso("registrar-sop", "can_use")){
-    mostrarNotificacion("No tiene autorización para utilizar este módulo.","error");
-    return;
-  }
-const datosEmpleado = document.getElementById("employee").value.split("|");
-
-const nombre = datosEmpleado[0]?.trim() || "";
-const correo = datosEmpleado[1]?.trim() || "";
-const cargo = datosEmpleado[2]?.trim() || "";
-
-const depto = document.getElementById("departamento").value.trim();
-const objetivo = document.getElementById("objetivo").value.trim();
-const areas = document.getElementById("areas").value.trim();
-const resumen = document.getElementById("resumen").value.trim();
-
-if(!nombre || !correo || !cargo || !depto || !objetivo || !areas || !resumen){
-  mostrarNotificacion("Complete todos los campos obligatorios y seleccione un empleado válido.","error");
-  return;
-}
   btn.disabled=true; 
   btnText.innerText="Enviando..."; 
   spinner.style.display="inline-block";
@@ -381,13 +401,23 @@ console.log("ARCHIVOS BASE64:", archivosBase64);
   }
 })
 
+  function adminLogin(){
 
-  
-/* ==========================================
-   AUTENTICACION SUPABASE
-========================================== */
+const password = prompt("Ingrese contraseña de administrador");
 
-function openLogin(){
+if(password === "Artemisa2026"){   // puedes cambiar la clave
+
+    window.location.href="/sop-site/admin/";
+
+}else{
+
+    alert("Acceso denegado");
+
+}
+
+}
+
+ function openLogin(){
   document.getElementById("loginModal").style.display = "flex";
 }
 
@@ -395,287 +425,106 @@ function closeLogin(){
   document.getElementById("loginModal").style.display = "none";
 }
 
-/* ==========================================
-   CARGAR MODULOS ACTIVOS
-========================================== */
-
-async function cargarModulos(){
-
-  const { data, error } = await supabaseClient
-    .from("modules")
-    .select("id, slug, name, path, is_active")
-    .eq("is_active", true);
-
-  if(error) throw error;
-
-  modulosActivos = data || [];
-
-  return modulosActivos;
+function populateUsers(){
+  const select = document.getElementById("loginUser");
+  select.innerHTML = '<option value="">Seleccione usuario</option>';
+  usuarios.forEach(u=>{
+    const opt = document.createElement("option");
+    opt.value = u.usuario;
+    opt.textContent = u.usuario;
+    select.appendChild(opt);
+  });
 }
 
-/* ==========================================
-   CARGAR PERMISOS DEL USUARIO
-========================================== */
 
-async function cargarPermisos(roleId){
-
-  const { data, error } = await supabaseClient
-    .from("role_permissions")
-    .select("module_id, can_view, can_use, can_edit, can_admin")
-    .eq("role_id", roleId);
-
-  if(error) throw error;
-
-  userPermissions = data || [];
-
-  return userPermissions;
-}
-
-/* ==========================================
-   VERIFICAR PERMISOS
-========================================== */
-
-function tienePermiso(moduleSlug, permiso = "can_view"){
-
-  const permisosValidos = [
-    "can_view",
-    "can_use",
-    "can_edit",
-    "can_admin"
-  ];
-
-  if(!permisosValidos.includes(permiso)) return false;
-
-  const modulo = modulosActivos.find(
-    m => m.slug === moduleSlug
-  );
-
-  if(!modulo) return false;
-
-  const permisoUsuario = userPermissions.find(
-    p => p.module_id === modulo.id
-  );
-
-  if(!permisoUsuario) return false;
-
-  return permisoUsuario[permiso] === true;
-}
-
-/* ==========================================
-   CARGAR PERFIL
-========================================== */
-
-async function cargarPerfil(user){
-
-  const { data: profile, error } = await supabaseClient
-    .from("profiles")
-    .select("user_id, full_name, username, department, role_id, is_active")
-    .eq("user_id", user.id)
-    .single();
-
-  if(error || !profile){
-    throw new Error("No se encontró el perfil del usuario.");
-  }
-
-  if(!profile.is_active){
-    throw new Error("Esta cuenta está desactivada.");
-  }
-
-  const { data: role, error: roleError } = await supabaseClient
-    .from("roles")
-    .select("slug")
-    .eq("id", profile.role_id)
-    .single();
-
-  if(roleError || !role){
-    throw new Error("No se pudo verificar el rol.");
-  }
-
-  await cargarModulos();
-  await cargarPermisos(profile.role_id);
-
-  currentUser = {
-    authUserId: user.id,
-    correo: user.email,
-    usuario: profile.full_name,
-    username: profile.username || user.email,
-    depto: profile.department,
-    role_id: profile.role_id,
-    role_slug: role.slug
-  };
-
-  return currentUser;
-}
-
-/* ==========================================
-   MOSTRAR USUARIO
-========================================== */
-
+// Mostrar usuario en navbar
 function mostrarUsuario(user){
-
   const userDiv = document.getElementById("userInfo");
   const userNameSpan = document.getElementById("userName");
 
-  userNameSpan.textContent = user.usuario || user.username;
-  userDiv.style.display = "flex";
+  userNameSpan.textContent = user.usuario; // mostrar nombre
+  userDiv.style.display = "flex";          // mostrar bloque
+}
+      
+function mostrarBienvenida(nombre){
+  const msg = document.getElementById("welcome-msg");
+  msg.textContent = `Bienvenido, ${nombre}`;
+  msg.classList.add("show");
+  setTimeout(()=> msg.classList.remove("show"),3000);
 }
 
-/* ==========================================
-   VALIDAR ACCESO A REGISTRAR SOP
-========================================== */
 
-async function verificarAcceso(){
-
-  const { data, error } = await supabaseClient.auth.getSession();
-
-  if(error) throw error;
-
-  if(!data.session){
-    currentUser = null;
-    accesoVerificado = false;
-    document.getElementById("sopForm").style.display = "none";
-    openLogin();
-    return false;
-  }
-
-  await cargarPerfil(data.session.user);
-
-  if(!tienePermiso("registrar-sop", "can_use")){
-    currentUser = null;
-    accesoVerificado = false;
-
-    await supabaseClient.auth.signOut();
-
-    document.getElementById("sopForm").style.display = "none";
-
-    throw new Error("No tienes autorización para registrar solicitudes SOP.");
-  }
-
-  accesoVerificado = true;
-
-  document.getElementById("sopForm").style.display = "";
-
-  mostrarUsuario(currentUser);
-
-  closeLogin();
-
-  return true;
-}
-
-/* ==========================================
-   INICIAR SESION
-========================================== */
-
-async function login(){
-
-  const email = document.getElementById("loginEmail").value.trim();
-  const password = document.getElementById("loginPass").value;
-
-  const errorDiv = document.getElementById("loginError");
-
-  errorDiv.style.display = "none";
-
-  if(!email || !password){
-    errorDiv.textContent = "Ingrese correo y contraseña.";
-    errorDiv.style.display = "block";
-    return;
-  }
-
-  try{
-
-    const { data, error } = await supabaseClient.auth.signInWithPassword({
-      email,
-      password
-    });
-
-    if(error) throw error;
-
-    await verificarAcceso();
-
-    document.getElementById("loginPass").value = "";
-
-  }catch(error){
-
-    console.error("Error de acceso:", error);
-
-    currentUser = null;
-    accesoVerificado = false;
-
-    errorDiv.textContent = error.message || "No se pudo iniciar sesión.";
-    errorDiv.style.display = "block";
-  }
-}
-
-/* ==========================================
-   CERRAR SESION
-========================================== */
-
-async function logout(){
-
-  accesoVerificado = false;
+// Cerrar sesión
+function logout(){
   currentUser = null;
-  userPermissions = [];
-  modulosActivos = [];
-
-  const { error } = await supabaseClient.auth.signOut();
-
-  if(error){
-    console.error("Error cerrando sesión:", error);
-  }
-
-  window.location.href = "/sop-site/";
+  localStorage.removeItem("usuario");
+  document.getElementById("userInfo").style.display = "none";
+window.location.href = "https://marbleartemisa.github.io/sop-site/";
 }
 
-/* ==========================================
-   EDITAR SOP
-========================================== */
-
-function editSOP(){
-
-  if(!currentUser || !accesoVerificado){
-    alert("Debe iniciar sesión.");
-    openLogin();
-    return;
-  }
-
-  if(!tienePermiso("editar-sop", "can_view")){
-    alert("No tienes autorización para acceder a esta sección.");
-    return;
-  }
-
-  window.location.href = "/sop-site/sop-viewer-edit/";
+function mostrarNotificacion(msg,tipo){
+  const notif=document.createElement("div");
+  notif.className="notification "+tipo;
+  notif.innerText=msg;
+  document.body.appendChild(notif);
+  setTimeout(()=>notif.remove(),4000);
 }
 
-/* ==========================================
-   INICIALIZAR PAGINA
-========================================== */
+ // 🔹 Destacar opción de menú según URL
+function destacarMenu() {
+  const links = document.querySelectorAll(".menu a");
+  const path = window.location.pathname; // ruta actual
+  links.forEach(link => {
+    if (link.getAttribute("href") === path) {
+      link.classList.add("active");
+    } else {
+      link.classList.remove("active");
+    }
+  });
+}
 
-window.addEventListener("DOMContentLoaded", async () => {
-
+window.addEventListener("DOMContentLoaded", () => {
   destacarMenu();
+});
 
-  try{
-
-    await verificarAcceso();
-
-  }catch(error){
-
-    console.error("Error verificando acceso:", error);
-
-    currentUser = null;
-    accesoVerificado = false;
-
-    document.getElementById("sopForm").style.display = "none";
-
+ /* ===== EDITAR SOP ===== */
+function editSOP(){
+  if(!currentUser){
+    alert("Debe iniciar sesión");
     openLogin();
+    return;
+  }
 
-    const errorDiv = document.getElementById("loginError");
-    errorDiv.textContent = error.message || "No se pudo verificar el acceso.";
-    errorDiv.style.display = "block";
+  const pass = prompt("Ingrese su clave");
+  if(pass === currentUser.clave){
+    window.location.href="/sop-site/sop-viewer-edit/";
+  }else{
+    alert("Clave incorrecta");
+  }
+}
+
+/* ===== INIT ===== */
+
+
+ // Al cargar la página, mostrar usuario si está guardado
+
+
+window.addEventListener("DOMContentLoaded", () => {
+
+  populateUsers(); // 🔥 IMPORTANTE
+
+  const savedUser = localStorage.getItem("usuario");
+
+  if(savedUser){
+    currentUser = usuarios.find(u => u.usuario === savedUser);
+    if(currentUser){
+      mostrarUsuario(currentUser);
+    }
+  }else{
+    openLogin(); // opcional
   }
 
 });
-
 
  
 </script>
