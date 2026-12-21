@@ -1574,25 +1574,27 @@ color:#0369a1;
 <script>
 
 /* ===== USUARIOS (NO TOCADO) ===== */
+
 const usuarios = [
-  {usuario:"Damian Molina", user:"damian.molina", clave:"Dam1975", rol:"editor", depto:"Comercial", correo:"damian@artemisamarble.com"},
-  {usuario:"Alberto Molina", user:"alberto.molina", clave:"Alb1975", rol:"editor", depto:"Administracion", correo:"frontdesk@artemisamarble.com"},
-  {usuario:"Gabriel Batista", user:"gabriel.batista", clave:"Gab1975", rol:"editor", depto:"Comercial", correo:"sales@artemisamarble.com"},
-  {usuario:"Carlos Herrera", user:"carlos.herrera", clave:"Art2026", rol:"admin", depto:"Control", correo:"control@artemisamarble.com"},
-  {usuario:"Jenny Perez", user:"jenny.perez", clave:"Jen1975", rol:"editor", depto:"Comercial", correo:"jenny@artemisamarble.com"},
-  {usuario:"Eliana Pineda", user:"eliana.pineda", clave:"Eli1975", rol:"editor", depto:"Comercial", correo:"jenny@artemisamarble.com"},
-  {usuario:"Gregorio Abreu", user:"gregorio.abreu", clave:"Gre1975", rol:"editor", depto:"Diseño", correo:"stone@artemisamarble.com"},
-  {usuario:"Krishna Rojas", user:"krishna.rojas", clave:"Kri1975", rol:"editor", depto:"Diseño", correo:"jobs@artemisamarble.com"},
-  {usuario:"Jose Manzano", user:"jose.manzano", clave:"Jos1975", rol:"editor", depto:"Diseño", correo:"artemisamarble23@gmail.com"},
-  {usuario:"Juan Pablo", user:"juan.pablo", clave:"Jua1975", rol:"editor", depto:"Diseño", correo:"sales3@artemisamarble.com"},
-  {usuario:"Juan Solano", user:"juan.solano", clave:"Jsol1975", rol:"editor", depto:"Diseño", correo:"sales4@artemisamarble.com"},
-  {usuario:"Maria Alejandra", user:"maria.alejandra", clave:"Mar1975", rol:"editor", depto:"Comercial", correo:"artemisamarblesales7@artemisamarble.com"},
-  {usuario:"Rolando Diaz", user:"rolando.diaz", clave:"Rol1975", rol:"editor", depto:"Diseño", correo:"rolando@artemisamarble.com"},
-  {usuario:"Wendy Romanach", user:"wendy.romanach", clave:"Wen1975", rol:"editor", depto:"Administración", correo:"accounting@artemisamarble.com"},
-  {usuario:"Yoandry Perez", user:"yoandry.perez", clave:"Yoa1975", rol:"editor", depto:"Comercial", correo:"yoandry@artemisamarble.com"},     
-  {usuario:"Yozusi Urdaneta", user:"yozusi.urdaneta", clave:"Yoz1975", rol:"editor", depto:"Gerencia", correo:"wood@artemisamarble.com"}
+  {usuario:"Damian Molina", "Dam.1971”, clave:"Dam1975", rol:"editor", depto:"Comercial", correo:"damian@artemisamarble.com"},
+  {usuario:"Alberto Molina", "Dam.1999”, clave:"Alb1975", rol:"editor", depto:"Administracion", correo:"frontdesk@artemisamarble.com"},
+  {usuario:"Gabriel Batista", "Gab.1971”, clave:"Gab1975", rol:"editor", depto:"Comercial", correo:"sales@artemisamarble.com"},
+  {usuario:"Carlos Herrera", "Car.1966”, clave:"Art2026", rol:"admin", depto:"Control", correo:"control@artemisamarble.com"},
+  {usuario:"Jenny Perez", "Jen.1978”, clave:"Jen1975", rol:"editor", depto:"Comercial", correo:"jenny@artemisamarble.com"},
+  {usuario:"Eliana Pineda", "Eli.1986”, clave:"Eli1975", rol:"editor", depto:"Comercial", correo:"jenny@artemisamarble.com"},
+  {usuario:"Gregorio Abreu", "Gre.1956”, clave:"Gre1975", rol:"editor", depto:"Diseño", correo:"stone@artemisamarble.com"},
+  {usuario:"Krishna Rojas", "Kri.1975”, clave:"Kri1975", rol:"editor", depto:"Diseño", correo:"jobs@artemisamarble.com"},
+  {usuario:"Jose Manzano", "Jos.1985”, clave:"Jos1975", rol:"editor", depto:"Diseño", correo:"artemisamarble23@gmail.com"},
+  {usuario:"Juan Pablo", "Juan.1975”, clave:"Jua1975", rol:"editor", depto:"Diseño", correo:"sales3@artemisamarble.com"},
+  {usuario:"Juan Solano", "Jua.1999”, clave:"Jsol1975", rol:"editor", depto:"Diseño", correo:"sales4@artemisamarble.com"},
+  {usuario:"Maria Alejandra", "Mar.1996”, clave:"Mar1975", rol:"editor", depto:"Comercial", correo:"artemisamarblesales7@artemisamarble.com"},
+  {usuario:"Rolando Diaz", "Rol.1972”, clave:"Rol1975", rol:"editor", depto:"Diseño", correo:"rolando@artemisamarble.com"},
+  {usuario:"Wendy Romanach", "Wen.1975”, clave:"Wen1975", rol:"editor", depto:"Administración", correo:"accounting@artemisamarble.com"},
+  {usuario:"Yoandry Perez", "Yoa.1983”, clave:"Yoa1975", rol:"editor", depto:"Comercial", correo:"yoandry@artemisamarble.com"},     
+  {usuario:"Yozusi Urdaneta", "Yoz.1992”, clave:"Yoz1975", rol:"editor", depto:"Gerencia", correo:"wood@artemisamarble.com"}
       
 ];
+
 
 let currentUser = null;
 let SOP_INDEX = [];
