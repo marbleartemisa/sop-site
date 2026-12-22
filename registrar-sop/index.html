@@ -506,25 +506,36 @@ function editSOP(){
   }
 }
 
-/* ===== INIT ===== */
 
+// ===== INICIALIZAR ACCESO REGISTRAR SOP =====
 
- // Al cargar la página, mostrar usuario si está guardado
+window.addEventListener("DOMContentLoaded", async () => {
 
+  // Mantener oculto el formulario hasta verificar acceso
+  const formulario = document.getElementById("sopForm");
+  formulario.style.display = "none";
 
-window.addEventListener("DOMContentLoaded", () => {
+  try {
 
-  populateUsers(); // 🔥 IMPORTANTE
+    await verificarAcceso();
 
-  const savedUser = localStorage.getItem("usuario");
+  } catch(error) {
 
-  if(savedUser){
-    currentUser = usuarios.find(u => u.usuario === savedUser);
-    if(currentUser){
-      mostrarUsuario(currentUser);
+    console.error("Error verificando acceso:", error);
+
+    currentUser = null;
+    accesoVerificado = false;
+
+    formulario.style.display = "none";
+    openLogin();
+
+    const errorDiv = document.getElementById("loginError");
+
+    if(errorDiv){
+      errorDiv.textContent = error.message || "No se pudo verificar el acceso.";
+      errorDiv.style.display = "block";
     }
-  }else{
-    openLogin(); // opcional
+
   }
 
 });
