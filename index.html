@@ -1404,6 +1404,13 @@ color:#0369a1;
     }
 
 }
+
+/* BLOQUEAR MENU HASTA AUTENTICACION */
+body:not(.auth-ready) .menu,
+body:not(.auth-ready) .menu-toggle {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
       
 </style>
 </head>
@@ -2515,9 +2522,13 @@ function openSOP(url){
   window.location.href = "/sop-site/viewer.html?doc=" + url;
 }
 
+
 /* ===== INIT SUPABASE ===== */
 
 window.addEventListener("DOMContentLoaded", async ()=>{
+
+  // Bloquear menú mientras Supabase verifica la sesión
+  document.body.classList.remove("auth-ready");
 
   destacarMenu();
 
@@ -2557,11 +2568,15 @@ window.addEventListener("DOMContentLoaded", async ()=>{
 
       await cargarPerfil(data.session.user);
 
+      // Habilitar menú después de verificar perfil y permisos
+      document.body.classList.add("auth-ready");
+
       closeLogin();
 
     }else{
 
       currentUser = null;
+      document.body.classList.remove("auth-ready");
       openLogin();
 
     }
@@ -2571,13 +2586,13 @@ window.addEventListener("DOMContentLoaded", async ()=>{
     console.error("Error restaurando sesión:", error);
 
     currentUser = null;
+    document.body.classList.remove("auth-ready");
     openLogin();
 
   }
 
 });
-
-      
+     
 </script>  
 </body>
 </html>
