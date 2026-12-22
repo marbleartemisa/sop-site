@@ -426,16 +426,14 @@ tr:hover .sop-nombre {
       
       /* ===== LOGIN MODAL ===== */
       #loginModal{
-        display:flex;
+        display:none;
         position:fixed;
-        top:0;
-        left:0;
-        width:100%;
-        height:100%;
-        background:rgba(0,0,0,0.75);
+        top:0; left:0;
+        width:100%; height:100%;
+        background:rgba(0,0,0,0.5);
         justify-content:center;
         align-items:center;
-        z-index:9999999;
+        z-index:9999;
       }
       
       #loginModal .modal-content{
@@ -488,8 +486,6 @@ tr:hover .sop-nombre {
     height: 100%;
     object-fit: cover; /* mantiene proporción y recorta si es necesario */
 }
-
-      
 /* ===== DROPDOWN SIMPLE Y ESTABLE ===== */
 
 .dropdown {
@@ -1408,22 +1404,6 @@ color:#0369a1;
     }
 
 }
-
-/* BLOQUEAR MENU HASTA AUTENTICACION */
-body:not(.auth-ready) .menu,
-body:not(.auth-ready) .menu-toggle {
-  visibility: hidden !important;
-  pointer-events: none !important;
-}
-
-/* ===== BLOQUEO DE NAVEGACION ===== */
-
-body:not(.auth-ready) .navbar .menu,
-body:not(.auth-ready) .navbar .menu-toggle,
-body:not(.auth-ready) .navbar .user-info{
-  visibility:hidden !important;
-  pointer-events:none !important;
-}
       
 </style>
 </head>
@@ -1570,123 +1550,55 @@ body:not(.auth-ready) .navbar .user-info{
 
 </div>
 
-
-<!-- LOGIN MODAL -->
+<!-- LOGIN MODAL (UNO SOLO ✔️) -->
 <div id="loginModal">
   <div class="modal-content">
     <h2>Iniciar sesión</h2>
-
     <input
-      type="email"
+      type="text"
       id="loginUser"
-      placeholder="Correo electrónico"
+      placeholder="Usuario"
       autocomplete="username"
       autocapitalize="none"
       spellcheck="false"
     >
 
-    <input
-      type="password"
-      id="loginPass"
-      placeholder="Contraseña"
-      autocomplete="current-password"
-    >
+    <input type="password" id="loginPass" placeholder="Clave">
 
-    <div id="loginError" style="color:#ff7777; display:none; margin-bottom:12px;">
-      No se pudo iniciar sesión.
-    </div>
+    <div id="loginError" style="color:red; display:none;">Usuario o clave incorrecta</div>
 
     <button id="loginBtn">Entrar</button>
   </div>
 </div>
 
-
-<!-- MODAL CAMBIAR CONTRASEÑA -->
-<div id="passwordRecoveryModal" style="
-  display:none;
-  position:fixed;
-  top:0;
-  left:0;
-  width:100%;
-  height:100%;
-  background:rgba(0,0,0,0.85);
-  justify-content:center;
-  align-items:center;
-  z-index:10000000;
-">
-
-  <div class="modal-content" style="
-    background:#1e1e2f;
-    padding:30px 25px;
-    border-radius:12px;
-    width:95%;
-    max-width:380px;
-    text-align:center;
-    color:white;
-  ">
-
-    <h2>Cambiar contraseña</h2>
-
-    <p>Establece tu nueva contraseña para acceder al portal AMC.</p>
-
-    <input
-      type="password"
-      id="newPassword"
-      placeholder="Nueva contraseña"
-      autocomplete="new-password"
-    >
-
-    <input
-      type="password"
-      id="confirmPassword"
-      placeholder="Confirmar contraseña"
-      autocomplete="new-password"
-    >
-
-    <div id="passwordRecoveryError"
-         style="color:#ff7777;display:none;margin-bottom:12px;">
-    </div>
-
-    <div id="passwordRecoverySuccess"
-         style="color:#70e090;display:none;margin-bottom:12px;">
-    </div>
-
-    <button
-      type="button"
-      id="saveNewPassword"
-      onclick="guardarNuevaContrasena()">
-      Guardar nueva contraseña
-    </button>
-
-  </div>
-</div>
-
-
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 
-
-/* ==========================================
-   SUPABASE - AUTENTICACION AMC
-   ========================================== */
-
-const SUPABASE_URL =
-  "https://mqrxvthmmdspihkutoqd.supabase.co";
-
-const SUPABASE_PUBLISHABLE_KEY =
-  "sb_publishable__1fK1XQH45-SIPE8hQ3jEA_WZ57wWTf";
-
-const supabaseClient = window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_PUBLISHABLE_KEY
-);
+/* ===== USUARIOS (NO TOCADO) ===== */
+const usuarios = [
+  {usuario:"Damian Molina", user:"damian.molina", clave:"Dam1975", rol:"editor", depto:"Comercial", correo:"damian@artemisamarble.com"},
+  {usuario:"Alberto Molina", user:"alberto.molina", clave:"Alb1975", rol:"editor", depto:"Administracion", correo:"frontdesk@artemisamarble.com"},
+  {usuario:"Gabriel Batista", user:"gabriel.batista", clave:"Gab1975", rol:"editor", depto:"Comercial", correo:"sales@artemisamarble.com"},
+  {usuario:"Carlos Herrera", user:"carlos.herrera", clave:"Art2026", rol:"admin", depto:"Control", correo:"control@artemisamarble.com"},
+  {usuario:"Jenny Perez", user:"jenny.perez", clave:"Jen1975", rol:"editor", depto:"Comercial", correo:"jenny@artemisamarble.com"},
+  {usuario:"Eliana Pineda", user:"eliana.pineda", clave:"Eli1975", rol:"editor", depto:"Comercial", correo:"info@artemisamarble.com"},
+  {usuario:"Gregorio Abreu", user:"gregorio.abreu", clave:"Gre1975", rol:"editor", depto:"Diseño", correo:"stone@artemisamarble.com"},
+  {usuario:"Krishna Rojas", user:"krishna.rojas", clave:"Kri1975", rol:"editor", depto:"Diseño", correo:"jobs@artemisamarble.com"},
+  {usuario:"Jose Manzano", user:"jose.manzano", clave:"Jos1975", rol:"editor", depto:"Diseño", correo:"artemisamarble23@gmail.com"},
+  {usuario:"Juan Pablo", user:"juan.pablo", clave:"Jua1975", rol:"editor", depto:"Diseño", correo:"sales3@artemisamarble.com"},
+  {usuario:"Juan Solano", user:"juan.solano", clave:"Jsol1975", rol:"editor", depto:"Diseño", correo:"sales4@artemisamarble.com"},
+  {usuario:"Maria Alejandra", user:"maria.alejandra", clave:"Mar1975", rol:"editor", depto:"Comercial", correo:"artemisamarblesales7@artemisamarble.com"},
+  {usuario:"Rolando Diaz", user:"rolando.diaz", clave:"Rol1975", rol:"editor", depto:"Diseño", correo:"rolando@artemisamarble.com"},
+  {usuario:"Wendy Romanach", user:"wendy.romanach", clave:"Wen1975", rol:"editor", depto:"Administración", correo:"accounting@artemisamarble.com"},
+  {usuario:"Yoandry Perez", user:"yoandry.perez", clave:"Yoa1975", rol:"editor", depto:"Comercial", correo:"yoandry@artemisamarble.com"},     
+  {usuario:"Yozusi Urdaneta", user:"yozusi.urdaneta", clave:"Yoz1975", rol:"editor", depto:"Gerencia", correo:"wood@artemisamarble.com"}
+      
+];
 
 let currentUser = null;
 let SOP_INDEX = [];
 
-/* ===== FECHAS ===== */
-
 function formatDate(dateStr){
+
   if(!dateStr) return "-";
 
   const d = new Date(dateStr);
@@ -1696,17 +1608,18 @@ function formatDate(dateStr){
     month:"short",
     day:"2-digit"
   });
+
 }
 
 /* ===== MENU ===== */
-
 function toggleMenu(){
   document.querySelector('.menu').classList.toggle('show');
 }
-
+      
 function toggleDropdown(btn) {
   const dropdown = btn.parentElement;
 
+  // cerrar otros dropdowns
   document.querySelectorAll(".dropdown").forEach(d => {
     if (d !== dropdown) d.classList.remove("open");
   });
@@ -1714,6 +1627,7 @@ function toggleDropdown(btn) {
   dropdown.classList.toggle("open");
 }
 
+// cerrar si clic fuera
 document.addEventListener("click", function(e) {
   if (!e.target.closest(".dropdown")) {
     document.querySelectorAll(".dropdown").forEach(d => {
@@ -1721,10 +1635,7 @@ document.addEventListener("click", function(e) {
     });
   }
 });
-
-
-/* ===== LOGIN MODAL ===== */
-
+/* ===== LOGIN ===== */
 function openLogin(){
   document.getElementById("loginModal").style.display = "flex";
 }
@@ -1733,288 +1644,56 @@ function closeLogin(){
   document.getElementById("loginModal").style.display = "none";
 }
 
+document.getElementById("loginBtn").addEventListener("click", ()=> {
+  const loginName = document.getElementById("loginUser").value.trim().toLowerCase();
+  const pass = document.getElementById("loginPass").value;
+  const error = document.getElementById("loginError");
 
-/* ===== VARIABLES DE PERMISOS Y MODULOS ===== */
-
-let userPermissions = [];
-let modulosActivos = [];
-
-
-/* ===== CARGAR MODULOS ACTIVOS ===== */
-
-async function cargarModulos(){
-
-  const { data, error } = await supabaseClient
-    .from("modules")
-    .select(`
-      id,
-      slug,
-      name,
-      path,
-      icon,
-      is_active,
-      sort_order
-    `)
-    .eq("is_active", true)
-    .order("sort_order", { ascending: true });
-
-  if(error){
-    console.error("Error cargando módulos:", error);
-    throw new Error("No se pudieron cargar los módulos.");
-  }
-
-  modulosActivos = data || [];
-
-  return modulosActivos;
-}
-
-
-/* ===== CARGAR PERMISOS DEL USUARIO ===== */
-
-async function cargarPermisos(roleId){
-
-  const { data, error } = await supabaseClient
-    .from("role_permissions")
-    .select(`
-      module_id,
-      can_view,
-      can_use,
-      can_edit,
-      can_admin
-    `)
-    .eq("role_id", roleId);
-
-  if(error){
-    console.error("Error cargando permisos:", error);
-    throw new Error("No se pudieron cargar los permisos del usuario.");
-  }
-
-  userPermissions = data || [];
-
-  return userPermissions;
-}
-
-
-/* ===== VERIFICAR PERMISOS ===== */
-
-function tienePermiso(moduleSlug, permiso = "can_view"){
-
-  const permisosValidos = [
-    "can_view",
-    "can_use",
-    "can_edit",
-    "can_admin"
-  ];
-
-  if(!permisosValidos.includes(permiso)){
-    return false;
-  }
-
-  const modulo = modulosActivos.find(
-    m => m.slug === moduleSlug
+  const user = usuarios.find(u =>
+    u.user.toLowerCase() === loginName && u.clave === pass
   );
 
-  if(!modulo) return false;
-
-  const permisoUsuario = userPermissions.find(
-    p => p.module_id === modulo.id
-  );
-
-  if(!permisoUsuario) return false;
-
-  return permisoUsuario[permiso] === true;
-}
-
-
-/* ===== CARGAR PERFIL SUPABASE ===== */
-
-async function cargarPerfil(user){
-
-  // 1. Buscar perfil del usuario
-  const { data: profile, error } = await supabaseClient
-    .from("profiles")
-    .select(`
-      user_id,
-      full_name,
-      username,
-      department,
-      role_id,
-      is_active
-    `)
-    .eq("user_id", user.id)
-    .single();
-
-  if(error || !profile){
-    console.error("Error cargando perfil:", error);
-    await supabaseClient.auth.signOut();
-    throw new Error("No se encontró el perfil del usuario.");
-  }
-
-  // 2. Verificar si el usuario está activo
-  if(!profile.is_active){
-    await supabaseClient.auth.signOut();
-    throw new Error("Esta cuenta está desactivada.");
-  }
-
-  // 3. Buscar el rol correspondiente
-  const { data: role, error: roleError } = await supabaseClient
-    .from("roles")
-    .select("slug")
-    .eq("id", profile.role_id)
-    .single();
-
-  if(roleError || !role){
-    console.error("Error cargando rol:", roleError);
-    await supabaseClient.auth.signOut();
-    throw new Error("No se pudo verificar el rol del usuario.");
-  }
-
-  // 4. Construir usuario autenticado
-  currentUser = {
-    authUserId: user.id,
-    correo: user.email,
-    usuario: profile.full_name,
-    username: profile.username || user.email,
-    depto: profile.department,
-    role_id: profile.role_id,
-    role_slug: role.slug
-  };
-
-  // 5. Cargar módulos activos
-  await cargarModulos();
-
-  // 6. Cargar permisos del usuario
-  await cargarPermisos(currentUser.role_id);
-
-  // 7. Mostrar usuario
-  mostrarUsuario(currentUser);
-  mostrarBienvenida(currentUser.username);
-
-  return currentUser;
-}
-
-
-/* ===== INICIAR SESION ===== */
-
-async function iniciarSesion(){
-
-  const email = document
-    .getElementById("loginUser")
-    .value.trim();
-
-  const password = document
-    .getElementById("loginPass")
-    .value;
-
-  const errorBox = document.getElementById("loginError");
-  const loginBtn = document.getElementById("loginBtn");
-
-  errorBox.style.display = "none";
-
-  if(!email || !password){
-    errorBox.textContent = "Ingresa tu correo y contraseña.";
-    errorBox.style.display = "block";
-    return;
-  }
-
-  loginBtn.disabled = true;
-  loginBtn.textContent = "Verificando...";
-
-  // Mantener menú bloqueado durante la verificación
-  document.body.classList.remove("auth-ready");
-
-  try{
-
-    const { data, error } = await supabaseClient.auth
-      .signInWithPassword({
-        email: email,
-        password: password
-      });
-
-    if(error) throw error;
-
-    await cargarPerfil(data.user);
-
-    // Habilitar menú solamente después de cargar perfil y permisos
-    document.body.classList.add("auth-ready");
-
-    document.getElementById("loginPass").value = "";
-
+  if(user){
+    currentUser = user;
+    localStorage.setItem("usuario", user.usuario);
+    error.style.display = "none";
     closeLogin();
-
-  }catch(error){
-
-    console.error("Error de acceso:", error);
-
-    document.body.classList.remove("auth-ready");
-
-    errorBox.textContent =
-      error.message || "No se pudo iniciar sesión.";
-
-    errorBox.style.display = "block";
-
-  }finally{
-
-    loginBtn.disabled = false;
-    loginBtn.textContent = "Entrar";
-
+    mostrarBienvenida(user.usuario);
+    mostrarUsuario(user);
+  }else{
+    error.style.display = "block";
   }
-}
-
-document.getElementById("loginBtn")
-  .addEventListener("click", iniciarSesion);
-
-
-/* ===== MOSTRAR USUARIO ===== */
-
+});
+      
 function mostrarUsuario(user){
-
   const userDiv = document.getElementById("userInfo");
   const userNameSpan = document.getElementById("userName");
 
-  userNameSpan.textContent = user.username;
-
-  userDiv.style.display = "flex";
+  userNameSpan.textContent = user.usuario; // mostrar nombre
+  userDiv.style.display = "flex";          // mostrar bloque
 }
 
 function getReceivingSender() {
-  if (!currentUser) return "";
-
-  return currentUser.username || currentUser.usuario || "";
-}
-
-/* ===== BIENVENIDA ===== */
-
-function mostrarBienvenida(nombre){
-
-  const msg = document.getElementById("welcome-msg");
-
-  msg.textContent = `Bienvenido, ${nombre}`;
-
-  msg.classList.add("show");
-
-  setTimeout(()=>{
-    msg.classList.remove("show");
-  },3000);
-}
-
-/* ===== CERRAR SESION ===== */
-
-async function logout(){
-
-  const { error } = await supabaseClient.auth.signOut();
-
-  if(error){
-    console.error("Error cerrando sesión:", error);
-    alert("No se pudo cerrar la sesión.");
-    return;
+  if (!currentUser) {
+    return "";
   }
 
-  currentUser = null;
-
-  window.location.href = "/sop-site/";
+  return currentUser.usuario || "";
+}
+      
+function mostrarBienvenida(nombre){
+  const msg = document.getElementById("welcome-msg");
+  msg.textContent = `Bienvenido, ${nombre}`;
+  msg.classList.add("show");
+  setTimeout(()=> msg.classList.remove("show"),3000);
 }
 
+function logout(){
+  currentUser = null;
+  localStorage.removeItem("usuario");
+  document.getElementById("userInfo").style.display = "none";
+window.location.href = "https://marbleartemisa.github.io/sop-site/";
+}
 
 
       
@@ -2574,255 +2253,57 @@ function sortTable(field){
 
 /* ===== EDITAR SOP ===== */
 function editSOP(){
-
   if(!currentUser){
     alert("Debe iniciar sesión");
     openLogin();
     return;
   }
 
-  if(currentUser.role_slug !== "admin"){
-    alert("No tienes autorización para editar el SOP oficial.");
-    return;
+  const pass = prompt("Ingrese su clave");
+  if(pass === currentUser.clave){
+    window.location.href="/sop-site/sop-viewer-edit/";
+  }else{
+    alert("Clave incorrecta");
   }
-
-  window.location.href = "/sop-site/sop-viewer-edit/";
 }
-      
+
 function openSOP(url){
   window.location.href = "/sop-site/viewer.html?doc=" + url;
 }
 
+/* ===== INIT ===== */
+window.addEventListener("DOMContentLoaded", ()=>{
 
-/* ===== DETECTAR INVITACION Y RECUPERACION ===== */
-
-let modoRecuperacion = false;
-
-supabaseClient.auth.onAuthStateChange((event, session) => {
-
-  const hashParams = new URLSearchParams(
-    window.location.hash.substring(1)
-  );
-
-  const queryParams = new URLSearchParams(
-    window.location.search
-  );
-
-  const authType =
-    hashParams.get("type") ||
-    queryParams.get("type");
-
-  const esRecuperacion = event === "PASSWORD_RECOVERY";
-  const esInvitacion = event === "SIGNED_IN" && authType === "invite";
-
-  if ((esRecuperacion || esInvitacion) && session) {
-
-    modoRecuperacion = true;
-
-    document.body.classList.remove("auth-ready");
-
-    closeLogin();
-
-    document.getElementById("passwordRecoveryModal").style.display = "flex";
-
+  const savedUser = localStorage.getItem("usuario");
+  if(savedUser){
+    currentUser = usuarios.find(u=>u.usuario===savedUser);
+    if(currentUser) {
+      mostrarBienvenida(currentUser.usuario);
+      mostrarUsuario(currentUser);
+    }
+  }else{
+    openLogin();
   }
 
-});
-
-      
-/* ===== GUARDAR NUEVA CONTRASEÑA ===== */
-
-async function guardarNuevaContrasena(){
-
-  const password = document.getElementById("newPassword").value;
-  const confirm = document.getElementById("confirmPassword").value;
-
-  const errorBox = document.getElementById("passwordRecoveryError");
-  const successBox = document.getElementById("passwordRecoverySuccess");
-  const btn = document.getElementById("saveNewPassword");
-
-  errorBox.style.display = "none";
-  successBox.style.display = "none";
-
-  if(!password || !confirm){
-    errorBox.textContent = "Completa ambos campos.";
-    errorBox.style.display = "block";
-    return;
-  }
-
-  if(password.length < 8){
-    errorBox.textContent = "La contraseña debe tener al menos 8 caracteres.";
-    errorBox.style.display = "block";
-    return;
-  }
-
-  if(password !== confirm){
-    errorBox.textContent = "Las contraseñas no coinciden.";
-    errorBox.style.display = "block";
-    return;
-  }
-
-  btn.disabled = true;
-  btn.textContent = "Guardando...";
-
-  try{
-  
-      const { data: sessionData, error: sessionError } =
-        await supabaseClient.auth.getSession();
-      
-      if(sessionError) throw sessionError;
-      
-      if(!sessionData.session){
-        throw new Error(
-          "No existe una sesión válida. Abre nuevamente el enlace de invitación de tu correo."
-        );
-      }
-      
-      const { error } = await supabaseClient.auth.updateUser({
-        password: password
-      });
-      
-      if(error) throw error;
-
-
-    successBox.textContent = "Contraseña actualizada correctamente.";
-    successBox.style.display = "block";
-
-    document.getElementById("newPassword").value = "";
-    document.getElementById("confirmPassword").value = "";
-
-    setTimeout(async ()=>{
-
-      document.getElementById("passwordRecoveryModal").style.display = "none";
-
-      await supabaseClient.auth.signOut();
-
-      document.body.classList.remove("auth-ready");
-      currentUser = null;
-
-      openLogin();
-
-    }, 2000);
-
-  }catch(error){
-
-    console.error("Error actualizando contraseña:", error);
-
-    errorBox.textContent = error.message || "No se pudo actualizar la contraseña.";
-    errorBox.style.display = "block";
-
-  }finally{
-
-    btn.disabled = false;
-    btn.textContent = "Guardar nueva contraseña";
-
-  }
-}
-
-/* ===== INIT SUPABASE ===== */
-
-window.addEventListener("DOMContentLoaded", async ()=>{
-
-  // Bloquear menú mientras se verifica el acceso
-  document.body.classList.remove("auth-ready");
-
-  destacarMenu();
-
-  // ENTER para iniciar sesión
+  // ENTER para iniciar sesión desde cualquiera de los dos campos
   ["loginUser", "loginPass"].forEach(id => {
-
-    document.getElementById(id)
-      .addEventListener("keydown", function(e){
-
-        if(e.key === "Enter"){
-          e.preventDefault();
-          document.getElementById("loginBtn").click();
-        }
-
-      });
-
-  });
-
-  // Cerrar menú móvil al seleccionar un enlace
-  document.querySelectorAll(".menu a").forEach(link=>{
-
-    link.addEventListener("click", ()=>{
-      document.querySelector(".menu").classList.remove("show");
+    document.getElementById(id).addEventListener("keydown", function(e){
+      if(e.key === "Enter"){
+        e.preventDefault();
+        document.getElementById("loginBtn").click();
+      }
     });
-
   });
 
-  // Si Supabase detectó recuperación, mostrar ese modal
-  if(modoRecuperacion){
-
-    closeLogin();
-
-    document.getElementById("passwordRecoveryModal").style.display = "flex";
-
-    return;
-  }
-
-  // Recuperar sesión de Supabase
-  try{
-
-    const { data, error } =
-      await supabaseClient.auth.getSession();
-
-    if(error) throw error;
-
-    // Comprobar nuevamente por si llegó el evento durante la consulta
-    if(modoRecuperacion){
-
-      closeLogin();
-
-      document.getElementById("passwordRecoveryModal").style.display = "flex";
-
-      return;
-    }
-
-    if(data.session){
-
-      await cargarPerfil(data.session.user);
-
-      // No habilitar menú si se inició una recuperación
-      if(modoRecuperacion){
-        document.body.classList.remove("auth-ready");
-        closeLogin();
-        document.getElementById("passwordRecoveryModal").style.display = "flex";
-        return;
-      }
-
-      document.body.classList.add("auth-ready");
-
-      closeLogin();
-
-    }else{
-
-      currentUser = null;
-      document.body.classList.remove("auth-ready");
-
-      if(!modoRecuperacion){
-        openLogin();
-      }
-
-    }
-
-  }catch(error){
-
-    console.error("Error restaurando sesión:", error);
-
-    currentUser = null;
-    document.body.classList.remove("auth-ready");
-
-    if(!modoRecuperacion){
-      openLogin();
-    }
-
-  }
+  // ✅ 👇 AQUÍ MISMO
+  document.querySelectorAll('.menu a').forEach(link=>{
+    link.addEventListener('click', ()=>{
+      document.querySelector('.menu').classList.remove('show');
+    });
+  });
 
 });
-
-     
+      
 </script>  
 </body>
 </html>
