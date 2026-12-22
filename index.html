@@ -2594,15 +2594,32 @@ function openSOP(url){
 }
 
 
-/* ===== DETECTAR RECUPERACION DE CONTRASEÑA ===== */
+/* ===== DETECTAR INVITACION Y RECUPERACION ===== */
 
 let modoRecuperacion = false;
 
 supabaseClient.auth.onAuthStateChange((event, session) => {
 
-  if(event === "PASSWORD_RECOVERY"){
+  const hashParams = new URLSearchParams(
+    window.location.hash.substring(1)
+  );
+
+  const queryParams = new URLSearchParams(
+    window.location.search
+  );
+
+  const authType =
+    hashParams.get("type") ||
+    queryParams.get("type");
+
+  const esRecuperacion = event === "PASSWORD_RECOVERY";
+  const esInvitacion = event === "SIGNED_IN" && authType === "invite";
+
+  if ((esRecuperacion || esInvitacion) && session) {
 
     modoRecuperacion = true;
+
+    document.body.classList.remove("auth-ready");
 
     closeLogin();
 
@@ -2611,6 +2628,7 @@ supabaseClient.auth.onAuthStateChange((event, session) => {
   }
 
 });
+
       
 /* ===== GUARDAR NUEVA CONTRASEÑA ===== */
 
@@ -2648,12 +2666,24 @@ async function guardarNuevaContrasena(){
   btn.textContent = "Guardando...";
 
   try{
+  
+      const { data: sessionData, error: sessionError } =
+        await supabaseClient.auth.getSession();
+      
+      if(sessionError) throw sessionError;
+      
+      if(!sessionData.session){
+        throw new Error(
+          "No existe una sesión válida. Abre nuevamente el enlace de invitación de tu correo."
+        );
+      }
+      
+      const { error } = await supabaseClient.auth.updateUser({
+        password: password
+      });
+      
+      if(error) throw error;
 
-    const { error } = await supabaseClient.auth.updateUser({
-      password: password
-    });
-
-    if(error) throw error;
 
     successBox.textContent = "Contraseña actualizada correctamente.";
     successBox.style.display = "block";
