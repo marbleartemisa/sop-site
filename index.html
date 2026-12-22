@@ -1830,8 +1830,7 @@ async function cargarPerfil(user){
   return currentUser;
 }
 
-         
-      
+
 /* ===== INICIAR SESION ===== */
 
 async function iniciarSesion(){
@@ -1858,6 +1857,9 @@ async function iniciarSesion(){
   loginBtn.disabled = true;
   loginBtn.textContent = "Verificando...";
 
+  // Mantener menú bloqueado durante la verificación
+  document.body.classList.remove("auth-ready");
+
   try{
 
     const { data, error } = await supabaseClient.auth
@@ -1870,6 +1872,9 @@ async function iniciarSesion(){
 
     await cargarPerfil(data.user);
 
+    // Habilitar menú solamente después de cargar perfil y permisos
+    document.body.classList.add("auth-ready");
+
     document.getElementById("loginPass").value = "";
 
     closeLogin();
@@ -1877,6 +1882,8 @@ async function iniciarSesion(){
   }catch(error){
 
     console.error("Error de acceso:", error);
+
+    document.body.classList.remove("auth-ready");
 
     errorBox.textContent =
       error.message || "No se pudo iniciar sesión.";
@@ -1893,6 +1900,7 @@ async function iniciarSesion(){
 
 document.getElementById("loginBtn")
   .addEventListener("click", iniciarSesion);
+
 
 /* ===== MOSTRAR USUARIO ===== */
 
