@@ -2692,9 +2692,12 @@ async function guardarNuevaContrasena(){
       
 /* ===== INIT SUPABASE ===== */
 
+
+/* ===== INIT SUPABASE ===== */
+
 window.addEventListener("DOMContentLoaded", async ()=>{
 
-  // Bloquear menú mientras Supabase verifica la sesión
+  // Bloquear menú mientras se verifica el acceso
   document.body.classList.remove("auth-ready");
 
   destacarMenu();
@@ -2715,13 +2718,23 @@ window.addEventListener("DOMContentLoaded", async ()=>{
   });
 
   // Cerrar menú móvil al seleccionar un enlace
-  document.querySelectorAll('.menu a').forEach(link=>{
+  document.querySelectorAll(".menu a").forEach(link=>{
 
-    link.addEventListener('click', ()=>{
-      document.querySelector('.menu').classList.remove('show');
+    link.addEventListener("click", ()=>{
+      document.querySelector(".menu").classList.remove("show");
     });
 
   });
+
+  // Si Supabase detectó recuperación, mostrar ese modal
+  if(modoRecuperacion){
+
+    closeLogin();
+
+    document.getElementById("passwordRecoveryModal").style.display = "flex";
+
+    return;
+  }
 
   // Recuperar sesión de Supabase
   try{
@@ -2731,11 +2744,28 @@ window.addEventListener("DOMContentLoaded", async ()=>{
 
     if(error) throw error;
 
+    // Comprobar nuevamente por si llegó el evento durante la consulta
+    if(modoRecuperacion){
+
+      closeLogin();
+
+      document.getElementById("passwordRecoveryModal").style.display = "flex";
+
+      return;
+    }
+
     if(data.session){
 
       await cargarPerfil(data.session.user);
 
-      // Habilitar menú después de verificar perfil y permisos
+      // No habilitar menú si se inició una recuperación
+      if(modoRecuperacion){
+        document.body.classList.remove("auth-ready");
+        closeLogin();
+        document.getElementById("passwordRecoveryModal").style.display = "flex";
+        return;
+      }
+
       document.body.classList.add("auth-ready");
 
       closeLogin();
@@ -2744,7 +2774,10 @@ window.addEventListener("DOMContentLoaded", async ()=>{
 
       currentUser = null;
       document.body.classList.remove("auth-ready");
-      openLogin();
+
+      if(!modoRecuperacion){
+        openLogin();
+      }
 
     }
 
@@ -2754,11 +2787,15 @@ window.addEventListener("DOMContentLoaded", async ()=>{
 
     currentUser = null;
     document.body.classList.remove("auth-ready");
-    openLogin();
+
+    if(!modoRecuperacion){
+      openLogin();
+    }
 
   }
 
 });
+
      
 </script>  
 </body>
