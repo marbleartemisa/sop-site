@@ -488,6 +488,8 @@ tr:hover .sop-nombre {
     height: 100%;
     object-fit: cover; /* mantiene proporción y recorta si es necesario */
 }
+
+      
 /* ===== DROPDOWN SIMPLE Y ESTABLE ===== */
 
 .dropdown {
@@ -1599,6 +1601,67 @@ body:not(.auth-ready) .navbar .user-info{
 </div>
 
 
+<!-- MODAL CAMBIAR CONTRASEÑA -->
+<div id="passwordRecoveryModal" style="
+  display:none;
+  position:fixed;
+  top:0;
+  left:0;
+  width:100%;
+  height:100%;
+  background:rgba(0,0,0,0.85);
+  justify-content:center;
+  align-items:center;
+  z-index:10000000;
+">
+
+  <div class="modal-content" style="
+    background:#1e1e2f;
+    padding:30px 25px;
+    border-radius:12px;
+    width:95%;
+    max-width:380px;
+    text-align:center;
+    color:white;
+  ">
+
+    <h2>Cambiar contraseña</h2>
+
+    <p>Establece tu nueva contraseña para acceder al portal AMC.</p>
+
+    <input
+      type="password"
+      id="newPassword"
+      placeholder="Nueva contraseña"
+      autocomplete="new-password"
+    >
+
+    <input
+      type="password"
+      id="confirmPassword"
+      placeholder="Confirmar contraseña"
+      autocomplete="new-password"
+    >
+
+    <div id="passwordRecoveryError"
+         style="color:#ff7777;display:none;margin-bottom:12px;">
+    </div>
+
+    <div id="passwordRecoverySuccess"
+         style="color:#70e090;display:none;margin-bottom:12px;">
+    </div>
+
+    <button
+      type="button"
+      id="saveNewPassword"
+      onclick="guardarNuevaContrasena()">
+      Guardar nueva contraseña
+    </button>
+
+  </div>
+</div>
+
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 
@@ -2531,6 +2594,102 @@ function openSOP(url){
 }
 
 
+/* ===== DETECTAR RECUPERACION DE CONTRASEÑA ===== */
+
+let modoRecuperacion = false;
+
+supabaseClient.auth.onAuthStateChange((event, session) => {
+
+  if(event === "PASSWORD_RECOVERY"){
+
+    modoRecuperacion = true;
+
+    closeLogin();
+
+    document.getElementById("passwordRecoveryModal").style.display = "flex";
+
+  }
+
+});
+      
+/* ===== GUARDAR NUEVA CONTRASEÑA ===== */
+
+async function guardarNuevaContrasena(){
+
+  const password = document.getElementById("newPassword").value;
+  const confirm = document.getElementById("confirmPassword").value;
+
+  const errorBox = document.getElementById("passwordRecoveryError");
+  const successBox = document.getElementById("passwordRecoverySuccess");
+  const btn = document.getElementById("saveNewPassword");
+
+  errorBox.style.display = "none";
+  successBox.style.display = "none";
+
+  if(!password || !confirm){
+    errorBox.textContent = "Completa ambos campos.";
+    errorBox.style.display = "block";
+    return;
+  }
+
+  if(password.length < 8){
+    errorBox.textContent = "La contraseña debe tener al menos 8 caracteres.";
+    errorBox.style.display = "block";
+    return;
+  }
+
+  if(password !== confirm){
+    errorBox.textContent = "Las contraseñas no coinciden.";
+    errorBox.style.display = "block";
+    return;
+  }
+
+  btn.disabled = true;
+  btn.textContent = "Guardando...";
+
+  try{
+
+    const { error } = await supabaseClient.auth.updateUser({
+      password: password
+    });
+
+    if(error) throw error;
+
+    successBox.textContent = "Contraseña actualizada correctamente.";
+    successBox.style.display = "block";
+
+    document.getElementById("newPassword").value = "";
+    document.getElementById("confirmPassword").value = "";
+
+    setTimeout(async ()=>{
+
+      document.getElementById("passwordRecoveryModal").style.display = "none";
+
+      await supabaseClient.auth.signOut();
+
+      document.body.classList.remove("auth-ready");
+      currentUser = null;
+
+      openLogin();
+
+    }, 2000);
+
+  }catch(error){
+
+    console.error("Error actualizando contraseña:", error);
+
+    errorBox.textContent = error.message || "No se pudo actualizar la contraseña.";
+    errorBox.style.display = "block";
+
+  }finally{
+
+    btn.disabled = false;
+    btn.textContent = "Guardar nueva contraseña";
+
+  }
+}
+
+      
 /* ===== INIT SUPABASE ===== */
 
 window.addEventListener("DOMContentLoaded", async ()=>{
